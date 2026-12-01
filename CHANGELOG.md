@@ -10,6 +10,8 @@ tracker.
 
 ## [Unreleased]
 
+## [0.46.0] - 2026-12-01
+
 ### Added
 
 - Every `--format json` finding row carries `diff_line`, right after `scope`:
