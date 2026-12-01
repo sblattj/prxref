@@ -2151,7 +2151,7 @@ def _run_review(
         confidence_floor=cfg["confidence_floor"],
         max_errors=cfg["max_error_findings"],
         max_warning_findings=cfg["max_warning_findings"],
-        max_outofscope_findings=cfg["max_outofscope_findings"],
+        max_minor_findings=cfg["max_minor_findings"],
         max_findings_per_rule=cfg["max_findings_per_rule"],
         group_findings=cfg["group_findings"],
         dedup_similarity=cfg["dedup_similarity"],

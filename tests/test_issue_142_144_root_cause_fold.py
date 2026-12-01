@@ -271,9 +271,9 @@ class TestAcceptance:
     def test_2_field_name_literals_two_lines_apart(self):
         result = _fold(
             _f(APP, 174, "Extract inline field-name literals to constants",
-               '"fieldName" is written inline.', severity="outofscope"),
+               '"fieldName" is written inline.', severity="minor"),
             _f(APP, 176, "Extract repeated field-name literals to constants",
-               '"fieldName" and "fieldType" repeat through this block.', severity="outofscope"),
+               '"fieldName" and "fieldType" repeat through this block.', severity="minor"),
         )
         (kept,) = _active(result)
         assert kept.line == 174

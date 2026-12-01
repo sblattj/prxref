@@ -138,8 +138,8 @@ class TestTheCheck:
             [out] = apply_comment_only_change_check([_f(title=title)], _files())
             assert out.drop_reason is None, title
 
-    def test_an_outofscope_or_claimless_finding_stays(self):
-        [a] = apply_comment_only_change_check([_f(severity="outofscope")], _files())
+    def test_an_minor_or_claimless_finding_stays(self):
+        [a] = apply_comment_only_change_check([_f(severity="minor")], _files())
         [b] = apply_comment_only_change_check(
             [_f(title="Negative ms yields 0m", body="Math.max hides a negative input.")], _files(),
         )

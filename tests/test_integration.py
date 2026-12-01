@@ -330,7 +330,7 @@ class TestScenario2ModelFallback:
                 {
                     "file": "src/auth.py",
                     "line": 2,
-                    "severity": "outofscope",
+                    "severity": "minor",
                     "confidence": 0.8,
                     "title": "Token validation note",
                     "body": "Token check is standard.",

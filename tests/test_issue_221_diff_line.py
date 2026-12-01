@@ -9,6 +9,10 @@ added. ``diff_line`` is now read from the diff alone: ``added`` for a ``+``
 line (every line of a file the PR creates), ``context`` for an unchanged
 line inside a hunk, ``file`` for a file-level finding on a touched file and
 ``outside`` for anything else.
+
+The issue also asked what ``outofscope`` meant. It was prxref's lowest
+severity tier (a nit), not "outside the PR" or "outside the ticket"; the
+tier is now named ``minor``, and the old name is still read as an alias.
 """
 from __future__ import annotations
 
@@ -76,6 +80,10 @@ def _json_rows(diff: str = REPRO_DIFF, findings=RULE_FINDINGS) -> list[dict]:
 
 
 class TestTheRepro:
+    def test_a_model_answering_outofscope_gets_the_minor_tier(self):
+        rows = _json_rows()
+        assert [r["severity"] for r in rows] == ["minor", "minor"]
+
     def test_both_rule_findings_say_the_line_was_added(self):
         rows = {(row["file"], row["line"]): row for row in _json_rows()}
         assert rows[(NEW_TEST, 5)]["diff_line"] == "added"

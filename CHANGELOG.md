@@ -16,8 +16,32 @@ tracker.
   where the finding's line sits in the PR's own diff, read from the diff alone
   (`added` for a `+` line, every line of a new file included; `context`; `file`
   for a file-level finding on a touched file; `outside`). Neither `scope` (the
-  ticket) nor the `outofscope` severity (the minor tier) ever said this, so a
-  rule finding on an added line read as if it were outside the PR (#221).
+  ticket) nor the lowest severity tier ever said this, so a rule finding on an
+  added line read as if it were outside the PR (#221).
+
+### Changed
+
+- **The lowest severity tier is now `minor`, not `outofscope` (#221).** The
+  tier always meant a nit (misleading naming, a TODO without context), but
+  its name read as "outside the PR" or "outside the ticket". Being outside
+  the ticket is still `scope: out` (🟦), unchanged. Run records, `--format
+  json`, metrics, history and the summary comment write `minor` only; the
+  packaged prompts ask the model for `minor`.
+- The eval scorer no longer reads a human `minor` label as `warning` when it
+  compares severities: prxref's own tier is now `minor` too, so the two
+  compare directly. Severity agreement on datasets with `minor` labels moves.
+
+### Deprecated
+
+- Every old spelling still works and means `minor`:
+  `PRXREF_MAX_OUTOFSCOPE_FINDINGS` and `max_outofscope_findings` (one WARNING
+  each; setting both file keys is an error, and the new env var wins over the
+  old), the severity marker name `outofscope=`, the summary template slots
+  `{outofscope_marker}`, `{outofscope_count}`, `{outofscope_findings}` and
+  `{outofscope_section}`, a rule-pack map line `nit: outofscope`, a model
+  answering `outofscope`, and `outofscope` in stored run records read by the
+  dashboard and eval scorer. A rule-pack word `minor` that maps to another
+  tier is now an error, since `minor` is one of prxref's own severities.
 
 ## [0.45.0] - 2026-11-26
 

@@ -64,11 +64,14 @@ class TestSuggestionsBudgetBump:
         """
         alias = config._LEGACY_ENV_ALIASES[legacy_key]
         monkeypatch.setenv("PRXREF_SUGGESTIONS", "on")
-        monkeypatch.setenv(alias, str(config._DEFAULTS[legacy_key]))
+        # An unset-by-default key (None) is supplied as 3, a real value.
+        supplied = config._DEFAULTS[legacy_key]
+        supplied = 3 if supplied is None else supplied
+        monkeypatch.setenv(alias, str(supplied))
         cfg = load_config()
         # The legacy-aliased key's own value must be exactly what was supplied
         # through the alias, not silently re-defaulted.
-        assert cfg[legacy_key] == config._DEFAULTS[legacy_key]
+        assert cfg[legacy_key] == supplied
         # And the suggestions bump still applies normally to llm_max_tokens,
         # which was not touched by this alias.
         assert cfg["llm_max_tokens"] == config.SUGGESTIONS_MAX_TOKENS

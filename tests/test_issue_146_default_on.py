@@ -58,7 +58,7 @@ class TestDefaultIsOn:
         assert forge.reads == [(API, "main")]
         assert res["default_branch_check"]["lowered"] == 1
         (f,) = res["findings_active"]
-        assert f.severity == "outofscope"
+        assert f.severity == "minor"
 
     @pytest.mark.usefixtures("contract_stubs")
     def test_orchestrate_review_runs_the_check_when_the_argument_is_left_out(self):

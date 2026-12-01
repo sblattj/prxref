@@ -189,9 +189,9 @@ class TestApplyFixturePiiCap:
     def test_lowers_only_error(self):
         out = apply_fixture_pii_cap([
             finding(), finding(severity="warning"), finding(severity="spec"),
-            finding(severity="outofscope"),
+            finding(severity="minor"),
         ])
-        assert [f.severity for f in out] == ["warning", "warning", "spec", "outofscope"]
+        assert [f.severity for f in out] == ["warning", "warning", "spec", "minor"]
 
     def test_leaves_dropped_and_non_test_findings_alone(self):
         dropped = finding(drop_reason="confidence below floor")

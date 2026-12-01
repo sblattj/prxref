@@ -22,7 +22,7 @@ Do not raise a subject the reviewers already argued out under `### Existing disc
 - `error` — the change will break at runtime or is a real bug: crash, wrong result, data loss, security hole, broken contract.
 - `warning` — risk or smell the diff introduces or worsens: race-prone pattern, resource leak, missing error handling, load-bearing duplication.
 - `spec` — the diff violates a constraint quoted in the Spec constraints block below: a MUST/SHALL/required behaviour not implemented, a forbidden behaviour implemented, a version pin or naming rule broken. Only when specs were provided. Quote the violated constraint verbatim in the body, prefixed `Spec: "`.
-- `outofscope` — minor: misleading naming, a TODO without context, dead code the diff adds.
+- `minor` — a nit: misleading naming, a TODO without context, dead code the diff adds.
 
 ## Spec-grounded rules
 

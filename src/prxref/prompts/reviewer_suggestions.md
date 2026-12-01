@@ -1,6 +1,6 @@
 ## Reviewer suggestions
 
-Maintainers spend most review comments on code that works but could be better. Emit these as `outofscope` findings on the added line they concern:
+Maintainers spend most review comments on code that works but could be better. Emit these as `minor` findings on the added line they concern:
 
 - a clearer or more consistent name for a new function, variable, parameter, option or test;
 - a simpler or more idiomatic construct for this language and codebase: a standard helper instead of hand-rolled logic, a redundant branch, condition, cast or copy that can go, duplicated code that can share one path;

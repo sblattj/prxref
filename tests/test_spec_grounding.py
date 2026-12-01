@@ -189,7 +189,7 @@ class TestUngroundedRunsRelabelSpec:
         assert [f.severity for f in res["findings_active"]] == ["warning"]
         assert _relabel_events(events) == [{"findings": 1}]
 
-    def test_a_same_title_outofscope_sibling_is_never_raised_to_spec(self, tmp_path):
+    def test_a_same_title_minor_sibling_is_never_raised_to_spec(self, tmp_path):
         """Consistency still raises the sibling to its group's max, which is
         now ``warning``. Exactly one relabel proves the relabel ran BEFORE
         consistency: run after it, consistency would first raise the sibling
@@ -197,7 +197,7 @@ class TestUngroundedRunsRelabelSpec:
         llm = RoutingLLM(chunk=[
             _finding("spec", line=3, title="Shared data pattern"),
             _finding(
-                "outofscope", line=9, title="Shared data pattern",
+                "minor", line=9, title="Shared data pattern",
                 body="The data pattern repeats here.",
             ),
         ])
@@ -210,7 +210,7 @@ class TestUngroundedRunsRelabelSpec:
         llm = RoutingLLM(chunk=[
             _finding("spec", line=3, title="Shared data pattern"),
             _finding(
-                "outofscope", line=9, title="Shared data pattern",
+                "minor", line=9, title="Shared data pattern",
                 body="The data pattern repeats here.",
             ),
         ])
@@ -227,12 +227,12 @@ class TestUngroundedRunsRelabelSpec:
                      body="The retry drops the data batch."),
             _finding("warning", line=5, title="Data lock held too long",
                      body="The data lock spans the network call."),
-            _finding("outofscope", line=7, title="Data typo",
+            _finding("minor", line=7, title="Data typo",
                      body="recieve -> receive in data text."),
         ])
         _forge, res, events = _review(llm, tmp_path=tmp_path, post=False)
         active = {f.line: f.severity for f in res["findings_active"]}
-        assert active == {3: "error", 5: "warning", 7: "outofscope"}
+        assert active == {3: "error", 5: "warning", 7: "minor"}
         assert _specs_events(events) == []
 
     def test_the_relabel_is_logged_and_traced_once_with_the_count(
@@ -509,7 +509,7 @@ class TestApplySpecGrounding:
         assert out == findings
         assert out is not findings
 
-    @pytest.mark.parametrize("severity", ["error", "warning", "outofscope", "blocker", ""])
+    @pytest.mark.parametrize("severity", ["error", "warning", "minor", "blocker", ""])
     def test_no_other_severity_is_touched(self, severity):
         f = _f(severity=severity)
         assert apply_spec_grounding([f], grounded=False) == [f]
@@ -524,7 +524,7 @@ class TestApplySpecGrounding:
         findings = [
             _f(title="a", severity="error"),
             _f(title="b", scope="out", confidence=0.7, body="kept body"),
-            _f(title="c", severity="outofscope"),
+            _f(title="c", severity="minor"),
         ]
         out = apply_spec_grounding(findings, grounded=False)
         assert [f.title for f in out] == ["a", "b", "c"]

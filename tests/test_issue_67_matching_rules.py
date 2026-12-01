@@ -267,7 +267,7 @@ def test_matching_warning_is_absent_when_the_prompt_lacks_the_section(tmp_path):
 
 # ---------------------------------------------------------------------------
 # Acceptance 2 (Test C): when the route parameter is documented as a UUID,
-# the model's outofscope/0.6 constraint note is legal, survives the default
+# the model's minor/0.6 constraint note is legal, survives the default
 # 0.6 confidence floor, and no warning is manufactured for it.
 # ---------------------------------------------------------------------------
 
@@ -297,7 +297,7 @@ def test_matching_rules_section_reports_nothing_and_excludes_firewall_lists():
     assert "firewall" not in lowered
     assert "allow-list" not in lowered
     assert "report nothing" in lowered
-    assert "outofscope" not in lowered
+    assert "minor" not in lowered
 
 
 # ---------------------------------------------------------------------------
@@ -562,7 +562,7 @@ def test_route_table_outside_the_diff_uuid_variant_posts_nothing():
     assert ":id is a UUID" in user
     assert not [
         f for f in result["findings_active"]
-        if f.file == "conf/nginx.conf" and f.severity != "outofscope"
+        if f.file == "conf/nginx.conf" and f.severity != "minor"
     ]
 
 

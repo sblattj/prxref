@@ -68,9 +68,11 @@ from .llm import LLMClient
 from .parser import loads_lenient, strip_json_fences
 from .quality import MAX_SUGGESTION_LINES
 from .triage import (
+    LEGACY_MINOR_SEVERITY,
     RULE_MAX_CHARS,
     SCOPE_IN,
     SCOPE_UNKNOWN,
+    SEVERITY_MINOR,
     FileDiff,
     Finding,
     normalize_rule,
@@ -179,6 +181,16 @@ _TRUNCATED_ERROR = (
 # for double the budget, capped here, once; a budget already at or above this
 # ceiling is never retried, and a usable truncated reply never is.
 TRUNCATION_RETRY_MAX_TOKENS = 16384
+
+
+def _intake_severity(raw: object) -> str:
+    """A model's ``severity`` as text, the pre-#221 ``outofscope`` read as ``minor``.
+
+    Only that one word is rewritten; every other value, case and spacing
+    included, passes through for the severity map and the gate to judge.
+    """
+    text = str(raw or "")
+    return SEVERITY_MINOR if text.strip().casefold() == LEGACY_MINOR_SEVERITY else text
 
 
 def _budget_stop_reason(result: Any) -> str:
@@ -616,7 +628,7 @@ def _finding_from(
     return Finding(
         file=file,
         line=_as_int(raw.get("line")),
-        severity=str(raw.get("severity") or ""),
+        severity=_intake_severity(raw.get("severity")),
         confidence=confidence,
         title=str(raw.get("title") or "").strip(),
         body=str(raw.get("body") or "").strip(),

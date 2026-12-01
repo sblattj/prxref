@@ -54,7 +54,7 @@ HELM = (
     "---\n"
     "applyTo: charts/**\n"
     "severity:\n"
-    "  nit: outofscope\n"
+    "  nit: minor\n"
     "---\n"
     "# Helm\n"
     "- pin every image tag.\n"
@@ -228,8 +228,8 @@ class TestOrdering:
     def test_the_merged_severity_map_follows_load_order(self, tmp_path):
         java = _write(tmp_path, "java.md", JAVA)
         helm = _write(tmp_path, "helm.md", HELM)
-        assert list(_load([java, helm]).severity_map.items()) == [("blocker", "error"), ("nit", "outofscope")]
-        assert list(_load([helm, java]).severity_map.items()) == [("nit", "outofscope"), ("blocker", "error")]
+        assert list(_load([java, helm]).severity_map.items()) == [("blocker", "error"), ("nit", "minor")]
+        assert list(_load([helm, java]).severity_map.items()) == [("nit", "minor"), ("blocker", "error")]
 
 
 class TestConfinement:
@@ -369,7 +369,7 @@ class TestFrontMatter:
         path = _write(tmp_path, "sev.md", "---\napplies_to: src/**\nseverity:\n  blocker: critical\n---\n")
         assert _config_error([path]) == (
             f"--scoped-rules: {path}:4: unknown severity 'critical' for 'blocker'; expected one of "
-            "error, outofscope, warning"
+            "error, minor, warning"
         )
 
     def test_a_file_without_applies_to_reaches_every_unit_and_says_so_at_info(self, tmp_path, caplog):
@@ -426,8 +426,8 @@ class TestSeverityMerge:
 
     def test_each_file_keeps_its_own_map_and_the_merge_holds_both(self, tmp_path):
         scoped = _load([_write(tmp_path, "java.md", JAVA), _write(tmp_path, "helm.md", HELM)])
-        assert [dict(f.severity_map) for f in scoped.files] == [{"blocker": "error"}, {"nit": "outofscope"}]
-        assert dict(scoped.severity_map) == {"blocker": "error", "nit": "outofscope"}
+        assert [dict(f.severity_map) for f in scoped.files] == [{"blocker": "error"}, {"nit": "minor"}]
+        assert dict(scoped.severity_map) == {"blocker": "error", "nit": "minor"}
 
     def test_one_word_mapped_to_the_same_tier_twice_is_merged_once(self, tmp_path):
         java = _write(tmp_path, "java.md", JAVA)

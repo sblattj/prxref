@@ -414,7 +414,7 @@ class TestPromptBlockText:
         for scope in SCOPES:
             assert f'\n- "{scope}": ' in block
         assert len(re.findall(r'^- "', block, re.M)) == len(SCOPES)
-        assert "outofscope" in block
+        assert "minor" in block
         assert SENTINEL not in block
 
     def test_an_inactive_ticket_has_no_blocks(self):

@@ -39,7 +39,7 @@ WINDOW = 20
 #: Fewer prior runs than this: no trend line, and the gate never fires.
 MIN_PRIOR = 3
 #: The severities every line counts, always all four, in this order.
-SEVERITIES = ("error", "warning", "spec", "outofscope")
+SEVERITIES = ("error", "warning", "spec", "minor")
 #: The keys of one history line, in the order they are written.
 LINE_KEYS = (
     "timestamp", "pr", "head_sha", "verdict", "findings", "findings_total",

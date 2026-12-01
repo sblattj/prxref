@@ -52,9 +52,9 @@ COULD_NOT_POST = "prxref could not post (permission); the review is in this log"
 # on the 0.22.0 CLI (the JSON one after dropping the new "degraded" key), and
 # of the summaries it posted.
 BASE_TEXT_SHA = "8f4125946c3177378a3f9dbc929f1f909dbd3fa83f3698e422bd3c69b655c8d0"
-BASE_JSON_SHA = "d3a4b72f0b3251087fdb4c3621b76a2f3081474c78195c83ab0ec413bb46453c"
-BASE_VERBOSE_SHA = "f145977233fae8f533f3c693983527d25e5758af9465a74842c867e5b64487c6"
-BASE_SUMMARIES_SHA = "b8e2f3de1189c9b0f800d5da70fa7c75c19ac2071eac3d4ebd3a696ee265e5cb"
+BASE_JSON_SHA = "ca827633499bb45fb62ad3a5b8fb7b1e3fda2736dcae7c6e3ed52fb77afbe3f8"
+BASE_VERBOSE_SHA = "4d8eafac218576c37fc9f392a5ef131365fc913b389a944a9b3dc1ac01475d0c"
+BASE_SUMMARIES_SHA = "ff95dc537e7dc4797d967b7e6443f95d4e2f2ccd6d80579f5b8c7df5ed36161e"
 
 
 def http_error(status: int) -> requests.HTTPError:
@@ -146,7 +146,7 @@ class TestGithubAnnotations:
         assert github_annotations([f]) == ["::warning file=src/x.py,line=1,title=t::a: b, c"]
 
     def test_severity_maps_to_the_command_and_errors_come_first(self):
-        found = [finding(severity="outofscope", title="o"), finding(severity="warning", title="w"),
+        found = [finding(severity="minor", title="o"), finding(severity="warning", title="w"),
                  finding(severity="error", title="e")]
         assert [line.split(" ")[0] for line in github_annotations(found)] == [
             "::error", "::warning", "::notice",
@@ -175,7 +175,7 @@ class TestAzureLogIssues:
         ]
 
     def test_anything_but_error_is_a_warning(self):
-        lines = azure_log_issues([finding(severity="outofscope"), finding(severity="error")])
+        lines = azure_log_issues([finding(severity="minor"), finding(severity="error")])
         assert [line.split(";")[0] for line in lines] == [
             "##vso[task.logissue type=error", "##vso[task.logissue type=warning",
         ]
@@ -184,7 +184,7 @@ class TestAzureLogIssues:
 class TestGitlabCodequality:
     def test_the_entry_shape_and_severity_mapping(self):
         found = [finding(severity="error", title="E", body="b", rule="R1"),
-                 finding(severity="warning", line=0), finding(severity="outofscope")]
+                 finding(severity="warning", line=0), finding(severity="minor")]
         entries = gitlab_codequality(found)
         assert [e["severity"] for e in entries] == ["major", "minor", "info"]
         first = entries[0]

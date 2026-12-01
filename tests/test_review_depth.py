@@ -93,7 +93,7 @@ class TestTheDerivedTemplate:
 
     @pytest.mark.parametrize("anchor", [
         "Prefer zero findings over one speculative finding.",
-        "- `outofscope` — minor: misleading naming,",
+        "- `minor` — a nit: misleading naming,",
         "## Spec-grounded rules",
         "no style-guide nits that change neither behavior nor risk",
     ])

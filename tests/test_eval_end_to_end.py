@@ -162,7 +162,7 @@ REVIEW_FINDINGS = {
 ARM_FINDINGS = {
     PINNED_PATH: [
         _finding(PINNED_PATH, 1, "Retry limit constant is unnamed in the docs",
-                 "MAX_RETRIES = 3 is a bare module constant with no documented meaning.", severity="warning"),
+                 "MAX_RETRIES = 3 is a bare module constant with no documented meaning.", severity="minor"),
     ],
 }
 

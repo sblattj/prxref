@@ -30,9 +30,11 @@ rules are those of the replay flags: full 40- or 64-character hex, stored
 lowercased, naming two different commits.
 
 Human severity is one of :data:`HUMAN_SEVERITIES` and is stored as given.
-``minor`` is the labeller's lowest tier, which a scorer maps to ``warning``
-only when it compares severities; ``spec`` and ``outofscope`` are prxref's
-own tiers, which the directory dataset labels with. ``must_match`` is a plain
+``minor`` is the labeller's nit tier, the same word as prxref's own lowest
+tier since #221; ``spec`` is prxref's own tier, which the directory dataset
+labels with. ``outofscope`` (a comment not about the change, and prxref's
+name for its lowest tier before #221) is still accepted, and a scorer reads
+it as ``minor`` when it compares severities. ``must_match`` is a plain
 substring, or a regular expression when prefixed :data:`MUST_MATCH_REGEX_PREFIX`.
 
 Every case is validated when the dataset loads, before any review runs, so a

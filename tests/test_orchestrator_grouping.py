@@ -1,7 +1,7 @@
 """Issue #13 orchestrator wiring: finding grouping, the rule request and the new caps.
 
 ``orchestrate_review(..., group_findings=, max_warning_findings=,
-max_outofscope_findings=)``:
+max_minor_findings=)``:
 
 - grouping on asks every unit for a ``rule`` (``reviewer.RULE_REQUEST``),
   keeps the answer (``_enforce_rule``), and runs
@@ -326,8 +326,8 @@ class TestCapsReachTheMainGate:
         _f(3, confidence=0.9, title="Unchecked data read"),
         _f(5, confidence=0.8, title="Unchecked data write"),
         _f(7, confidence=0.7, title="Unchecked data copy"),
-        _f(10, severity="outofscope", confidence=0.9, title="Data typo"),
-        _f(12, severity="outofscope", confidence=0.8, title="Data spacing"),
+        _f(10, severity="minor", confidence=0.9, title="Data typo"),
+        _f(12, severity="minor", confidence=0.8, title="Data spacing"),
         _f(14, severity="error", confidence=0.9, title="Data loss"),
     )
 
@@ -340,21 +340,21 @@ class TestCapsReachTheMainGate:
         assert [f.line for f in res["findings_active"] if f.severity == "warning"] == [3]
         assert _reasons(res) == ["warning cap exceeded (max 1)"] * 2
 
-    def test_the_outofscope_cap(self, monkeypatch):
-        res = self._run(monkeypatch, max_outofscope_findings=0)
-        assert [f.severity for f in res["findings_active"]].count("outofscope") == 0
-        assert _reasons(res) == ["outofscope cap exceeded (max 0)"] * 2
+    def test_the_minor_cap(self, monkeypatch):
+        res = self._run(monkeypatch, max_minor_findings=0)
+        assert [f.severity for f in res["findings_active"]].count("minor") == 0
+        assert _reasons(res) == ["minor cap exceeded (max 0)"] * 2
 
     def test_none_is_unlimited(self, monkeypatch):
         monkeypatch.setenv("PRXREF_MAX_WARNING_FINDINGS", "0")
-        monkeypatch.setenv("PRXREF_MAX_OUTOFSCOPE_FINDINGS", "0")
+        monkeypatch.setenv("PRXREF_MAX_MINOR_FINDINGS", "0")
         res = self._run(monkeypatch)
         assert len(res["findings_active"]) == len(self.CHUNK)
         assert res["findings_dropped"] == []
 
 
 class TestCapsReachTheSummaryOnlyGate:
-    OUTOFSCOPE = Finding("src/logo.png", 0, "outofscope", 1.0, "Logo data note", "The data in the logo.")
+    MINOR = Finding("src/logo.png", 0, "minor", 1.0, "Logo data note", "The data in the logo.")
 
     def test_the_warning_cap_drops_the_release_shape_finding(self):
         res = orchestrate_review(
@@ -368,28 +368,28 @@ class TestCapsReachTheSummaryOnlyGate:
         res = orchestrate_review(FakeForge(diff=RELEASE_BINARY_DIFF), REF, MagicMock(), post=False)
         assert [f.severity for f in res["findings_active"]] == ["warning"]
 
-    def test_the_outofscope_cap(self, monkeypatch):
+    def test_the_minor_cap(self, monkeypatch):
         monkeypatch.setattr(
-            orchestrator.heuristics, "release_shape_findings", lambda files: [replace(self.OUTOFSCOPE)],
+            orchestrator.heuristics, "release_shape_findings", lambda files: [replace(self.MINOR)],
         )
         res = orchestrate_review(
-            FakeForge(diff=RELEASE_BINARY_DIFF), REF, MagicMock(), post=False, max_outofscope_findings=0,
+            FakeForge(diff=RELEASE_BINARY_DIFF), REF, MagicMock(), post=False, max_minor_findings=0,
         )
         assert res["findings_active"] == []
-        assert _reasons(res) == ["outofscope cap exceeded (max 0)"]
+        assert _reasons(res) == ["minor cap exceeded (max 0)"]
 
     def test_the_helper_takes_both_caps(self):
         files = parse_unified_diff(RELEASE_BINARY_DIFF)
         release = [
             Finding("src/logo.png", 0, "warning", 1.0, "Release data shape", "The data is release shaped."),
-            replace(self.OUTOFSCOPE),
+            replace(self.MINOR),
         ]
         res = _summary_only_run(
             FakeForge(diff=RELEASE_BINARY_DIFF), REF, make_pr(), files, False, 0.0,
-            release_shape_findings=release, max_warning_findings=0, max_outofscope_findings=0,
+            release_shape_findings=release, max_warning_findings=0, max_minor_findings=0,
         )
         assert res["findings_active"] == []
-        assert _reasons(res) == ["outofscope cap exceeded (max 0)", "warning cap exceeded (max 0)"]
+        assert _reasons(res) == ["minor cap exceeded (max 0)", "warning cap exceeded (max 0)"]
 
     def test_no_grouping_event_on_the_summary_only_path(self, tmp_path):
         trace = tmp_path / "trace.jsonl"
@@ -627,7 +627,7 @@ class TestLocations:
             out.append(Finding(
                 file=rng.choice([APP, OTHER, "lib/a:b.py"]),
                 line=rng.choice([0, 1, 2, 3, 3, 5, 8, 13, None]),
-                severity=rng.choice(["error", "warning", "spec", "outofscope", "Warning ", "bogus"]),
+                severity=rng.choice(["error", "warning", "spec", "minor", "Warning ", "bogus"]),
                 confidence=rng.choice([0.3, 0.6, 0.7, 0.9, 1.0]),
                 title=rng.choice(["Data leak", "data  LEAK", "Stale data", ""]),
                 body=rng.choice(["The data leaks.", "", "   ", "Data.\n\n"]),
@@ -686,17 +686,17 @@ class TestCliWiring:
     def test_the_configured_values_reach_orchestrate(self, monkeypatch):
         monkeypatch.setenv("PRXREF_GROUP_FINDINGS", "1")
         monkeypatch.setenv("PRXREF_MAX_WARNING_FINDINGS", "4")
-        monkeypatch.setenv("PRXREF_MAX_OUTOFSCOPE_FINDINGS", "0")
+        monkeypatch.setenv("PRXREF_MAX_MINOR_FINDINGS", "0")
         call = self._calls(monkeypatch)
         assert call["group_findings"] is True
         assert call["max_warning_findings"] == 4
-        assert call["max_outofscope_findings"] == 0
+        assert call["max_minor_findings"] == 0
 
     def test_the_defaults_are_off_and_unlimited(self, monkeypatch):
         call = self._calls(monkeypatch)
         assert call["group_findings"] is False
         assert call["max_warning_findings"] is None
-        assert call["max_outofscope_findings"] is None
+        assert call["max_minor_findings"] is None
 
 
 # ---------------------------------------------------------------------------
@@ -723,9 +723,9 @@ class TestCliWiring:
 # ---------------------------------------------------------------------------
 
 BASE_GOLDEN = {
-    "main": "3c9d0345c6552c49b0f190ee5d61006ea2f8c4f476cfb3875f05c74cef3a3d8f",
-    "override": "03baa40665854fab7622a3fb02852487fdbd40885de29e317f8016f679edbb61",
-    "summary_only": "1539f1e036492cf3437e08b9263413c6cf9f1cb4f5378753dcc602fff62715a5",
+    "main": "7b1d1a9398b7d57f14c7be70edc6b9bcf2a2f9b3dbe8b8bdd9e70b704bfb45a0",
+    "override": "2645cc8289d814d28ec48e10b2aa61b609a89123150b5a45b3efa28cd22bf97f",
+    "summary_only": "86cab5b853ba8b8c31b3302b5db4fff9a8aa2b7ffd8828a35dfe7a71920db3f8",
 }
 
 BASE_FIELDS = ("file", "line", "severity", "confidence", "title", "body", "drop_reason", "scope", "rule")
@@ -756,9 +756,9 @@ MODEL_FINDINGS = [
      "title": "Magic number in data limit", "body": "The data limit 42 is unexplained."},
     {"file": "src/app.py", "line": 22, "severity": "warning", "confidence": 0.9,
      "title": "Magic number in data limit", "body": "The data limit 43 is unexplained."},
-    {"file": "src/app.py", "line": 25, "severity": "outofscope", "confidence": 0.8,
+    {"file": "src/app.py", "line": 25, "severity": "minor", "confidence": 0.8,
      "title": "Typo in data comment", "body": "recieve in the data text."},
-    {"file": "src/app.py", "line": 26, "severity": "outofscope", "confidence": 0.7,
+    {"file": "src/app.py", "line": 26, "severity": "minor", "confidence": 0.7,
      "title": "Trailing space in data line", "body": "The data line has a trailing space."},
     {"file": "src/other.py", "line": 2, "severity": "warning", "confidence": 0.9,
      "title": "Bare except swallows data errors", "body": "The data reader catches every exception.",
@@ -940,7 +940,7 @@ class TestOffPathMatchesBase:
     @pytest.mark.parametrize("name", list(SCENARIOS))
     def test_explicit_off_values_are_the_same_run(self, name):
         text, _res = capture(
-            name, group_findings=False, max_warning_findings=None, max_outofscope_findings=None,
+            name, group_findings=False, max_warning_findings=None, max_minor_findings=None,
         )
         assert _sha(text) == BASE_GOLDEN[name]
 
@@ -949,5 +949,5 @@ class TestOffPathMatchesBase:
         assert _sha(text) != BASE_GOLDEN["main"]
 
     def test_the_golden_is_sensitive_to_a_cap(self):
-        text, _res = capture("main", max_outofscope_findings=0)
+        text, _res = capture("main", max_minor_findings=0)
         assert _sha(text) != BASE_GOLDEN["main"]

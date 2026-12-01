@@ -57,7 +57,7 @@ FINDINGS = [
     _f("a.py", 3, "error", "in"),
     _f("b.py", 0, "warning"),
     _f("c.py", 5, "spec", "in"),
-    _f("d.py", 7, "outofscope"),
+    _f("d.py", 7, "minor"),
     _f("e.py", 9, "warning", "out", "outside thing"),
     _f("g.py", 2, "error", "out", "outside error"),
     _f("h.py", 4, "error", "unknown", "second error"),
@@ -99,27 +99,27 @@ class TestGroupFindingSlots:
     def test_each_severity_lists_its_in_ticket_and_unjudged_findings_in_order(self):
         rendered = _render(
             "E[{error_findings}]W[{warning_findings}]S[{spec_findings}]"
-            "O[{outofscope_findings}]X[{outside_ticket_findings}]{attribution}"
+            "O[{minor_findings}]X[{outside_ticket_findings}]{attribution}"
         )
         assert rendered == (
             "E[- 🟥 `a.py:3` — error problem\n- 🟥 `h.py:4` — second error]"
             "W[- 🟧 `b.py:—` — warning problem]"
             "S[- 🔍 `c.py:5` — spec problem]"
-            "O[- ⬜ `d.py:7` — outofscope problem]"
+            "O[- ⬜ `d.py:7` — minor problem]"
             "X[- 🟦 🟧 `e.py:9` — outside thing\n- 🟦 🟥 `g.py:2` — outside error]"
             "Reviewed by prxref · model=m · 150 tok · 1.2s"
         )
 
     def test_sections_carry_a_bold_marker_label_heading_and_a_trailing_newline(self):
         rendered = _render(
-            "{error_section}#{warning_section}#{spec_section}#{outofscope_section}#"
+            "{error_section}#{warning_section}#{spec_section}#{minor_section}#"
             "{outside_ticket_section}#{attribution}"
         )
         assert rendered == (
             "**🟥 Errors**\n\n- 🟥 `a.py:3` — error problem\n- 🟥 `h.py:4` — second error\n#"
             "**🟧 Warnings**\n\n- 🟧 `b.py:—` — warning problem\n#"
             "**🔍 Spec**\n\n- 🔍 `c.py:5` — spec problem\n#"
-            "**⬜ Minor**\n\n- ⬜ `d.py:7` — outofscope problem\n#"
+            "**⬜ Minor**\n\n- ⬜ `d.py:7` — minor problem\n#"
             "**🟦 Outside the ticket (2)**\n\n"
             "- 🟦 🟧 `e.py:9` — outside thing\n- 🟦 🟥 `g.py:2` — outside error\n#"
             "Reviewed by prxref · model=m · 150 tok · 1.2s"
@@ -133,9 +133,9 @@ class TestGroupFindingSlots:
         assert findings_part.endswith("\n\n" + section[:-1])
 
     def test_section_headings_follow_the_effective_glyph_table(self):
-        with markers.overridden("error=🔴,warning=🟡,outofscope=⚪,spec=S,out_of_ticket=T"):
+        with markers.overridden("error=🔴,warning=🟡,minor=⚪,spec=S,out_of_ticket=T"):
             rendered = _render(
-                "{error_section}{warning_section}{spec_section}{outofscope_section}"
+                "{error_section}{warning_section}{spec_section}{minor_section}"
                 "{outside_ticket_section}"
             )
         assert "**🔴 Errors**\n\n- 🔴 `a.py:3`" in rendered
@@ -152,8 +152,8 @@ class TestGroupFindingSlots:
         assert parts[3] == "**🟧 Warnings**\n\n- 🟧 `a.py:1` — warning problem\n"
         assert parts[4:] == [""] * 6
 
-    def test_an_unknown_severity_joins_outofscope(self):
-        rendered = _render("{outofscope_findings}|{outofscope_section}", [_f("z.py", 1, "bogus")])
+    def test_an_unknown_severity_joins_minor(self):
+        rendered = _render("{minor_findings}|{minor_section}", [_f("z.py", 1, "bogus")])
         assert rendered.startswith(
             "- ⬜ `z.py:1` — bogus problem|**⬜ Minor**\n\n- ⬜ `z.py:1` — bogus problem\n"
         )
@@ -243,7 +243,7 @@ class TestInlineAccounting:
 
 class TestDropGuard:
     def test_findings_of_an_uncovered_group_are_appended_with_a_warning(self, caplog):
-        template = "{error_section}{warning_section}{outofscope_section}{outside_ticket_section}--"
+        template = "{error_section}{warning_section}{minor_section}{outside_ticket_section}--"
         with caplog.at_level(logging.WARNING, logger="prxref.orchestrator"):
             rendered = _render(template)
         assert "**Other findings (1)**\n\n- 🔍 `c.py:5` — spec problem" in rendered
@@ -263,7 +263,7 @@ class TestDropGuard:
         other = rendered.split("**Other findings (5)**\n\n", 1)[1]
         assert other == (
             "- 🟧 `b.py:—` — warning problem\n- 🔍 `c.py:5` — spec problem\n"
-            "- ⬜ `d.py:7` — outofscope problem\n- 🟦 🟧 `e.py:9` — outside thing\n"
+            "- ⬜ `d.py:7` — minor problem\n- 🟦 🟧 `e.py:9` — outside thing\n"
             "- 🟦 🟥 `g.py:2` — outside error\n\n"
             "Reviewed by prxref · model=m · 150 tok · 1.2s"
         )
@@ -322,7 +322,7 @@ class TestDropGuard:
         assert uncovered_summary_groups(frozenset()) == SUMMARY_GROUPS
         assert uncovered_summary_groups(
             frozenset({"error_findings", "warning_section", "outside_ticket_findings"})
-        ) == ("spec", "outofscope")
+        ) == ("spec", "minor")
 
 
 class TestOnePass:
@@ -366,9 +366,9 @@ class TestDefaultsAreByteIdentical:
             _f("a.py", 3, "error", "in"),
             _f("b.py", 0, "warning", "in"),
             _f("c.py", 5, "spec", "in"),
-            _f("d.py", 7, "outofscope", "in"),
+            _f("d.py", 7, "minor", "in"),
             _f("e.py", 9, "warning", "out", "outside thing"),
-            _f("g.py", 2, "outofscope", "out", "outside nit"),
+            _f("g.py", 2, "minor", "out", "outside nit"),
         ]
         accounting = orchestrator._inline_accounting(6, 4, 3, failed=False, cap=4)
         assert accounting == (
@@ -383,10 +383,10 @@ class TestDefaultsAreByteIdentical:
         )
         assert rendered == (
             "## prxref automated review: Request-Changes\n\nPR: Add widget · files reviewed: 3\n\n"
-            "🟥 1 error · 🟧 2 warning · 🔍 1 spec · ⬜ 2 outofscope\n"
+            "🟥 1 error · 🟧 2 warning · 🔍 1 spec · ⬜ 2 minor\n"
             "> 🎫 Ticket T-1: 4 in scope · 2 outside\n\n"
             "- 🟥 `a.py:3` — error problem\n- 🟧 `b.py:—` — warning problem\n"
-            "- 🔍 `c.py:5` — spec problem\n- ⬜ `d.py:7` — outofscope problem\n\n"
+            "- 🔍 `c.py:5` — spec problem\n- ⬜ `d.py:7` — minor problem\n\n"
             "**🟦 Outside the ticket (2)**\n\n"
             "- 🟦 🟧 `e.py:9` — outside thing\n- 🟦 ⬜ `g.py:2` — outside nit\n\n"
             "Inline comments: 3 of 6 findings (2 over the 4-comment cap · "
@@ -437,7 +437,7 @@ class TestValidator:
         assert str(exc.value) == (
             "PRXREF_PROMPTS_DIR: prompt template 'prompts/summary.md' is missing the required "
             "{findings} placeholder; a summary template needs it or at least one per-group slot "
-            "({error_findings}, {error_section}, {outofscope_findings}, {outofscope_section}, "
+            "({error_findings}, {error_section}, {minor_findings}, {minor_section}, "
             "{outside_ticket_findings}, {outside_ticket_section}, {spec_findings}, {spec_section}, "
             "{warning_findings}, {warning_section})"
         )
@@ -446,7 +446,7 @@ class TestValidator:
     def test_uncovered_groups_warn_at_load(self, work, caplog):
         with caplog.at_level(logging.WARNING, logger="prxref.prompt_templates"):
             load_prompt_templates(
-                _prompts_dir(work, "{error_section}{warning_findings}{outofscope_section}"
+                _prompts_dir(work, "{error_section}{warning_findings}{minor_section}"
                              "{outside_ticket_section}\n"),
                 source=SUMMARY_SOURCE,
             )
@@ -462,7 +462,7 @@ class TestValidator:
         with caplog.at_level(logging.WARNING, logger="prxref.prompt_templates"):
             load_prompt_templates(_prompts_dir(work, "{warning_section}\n"), source=SUMMARY_SOURCE)
         assert len(_warnings(caplog)) == 1
-        assert "for the error, spec, outofscope, outside_ticket finding group(s)" in _warnings(caplog)[0]
+        assert "for the error, spec, minor, outside_ticket finding group(s)" in _warnings(caplog)[0]
 
     def test_packaged_template_loads_without_a_warning(self, work, caplog):
         with caplog.at_level(logging.WARNING, logger="prxref.prompt_templates"):
@@ -488,7 +488,7 @@ def _example_render_inputs():
         f("src/client.py", 88, "warning", "in", "Backoff ignores Retry-After"),
         f("src/config.py", 0, "warning", "in", "New key missing from .env.example"),
         f("src/client.py", 57, "spec", "in", "Budget must reset per delivery (T-12 §2)"),
-        f("tests/test_client.py", 12, "outofscope", "in", "Test name says 3 retries, asserts 4"),
+        f("tests/test_client.py", 12, "minor", "in", "Test name says 3 retries, asserts 4"),
         f("src/log.py", 7, "warning", "out", "Log line leaks the webhook URL"),
     ]
     files = ["src/client.py", "src/config.py", "src/log.py", "tests/test_client.py"]
@@ -497,7 +497,7 @@ def _example_render_inputs():
 
 def _render_example(template: str) -> str:
     pr, files, findings = _example_render_inputs()
-    with markers.overridden("error=🔴,warning=🟡,outofscope=⚪"):
+    with markers.overridden("error=🔴,warning=🟡,minor=⚪"):
         return orchestrator._render_summary(
             pr, files, "Request-Changes", findings, "openai/gpt-5-mini", 18234, 1912, 41800,
             chunks_reviewed=2, summary_template=template, summary_bullet_separator=": ",

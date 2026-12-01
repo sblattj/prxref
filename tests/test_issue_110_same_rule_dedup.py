@@ -71,7 +71,7 @@ def test_disjoint_titles_and_bodies_same_rule_line_collapse_to_one():
 
 
 def test_lower_severity_sweep_copy_is_dropped():
-    out = _run(CHUNK, replace(DISJOINT, severity="outofscope"))
+    out = _run(CHUNK, replace(DISJOINT, severity="minor"))
     assert _active(out) == 1
 
 

@@ -77,10 +77,13 @@ LLM / pipeline:
                                 review, the excess dropped
                                 lowest-confidence-first; >= 0, where 0 caps
                                 every warning. Unset (default) = unlimited
-  PRXREF_MAX_OUTOFSCOPE_FINDINGS
+  PRXREF_MAX_MINOR_FINDINGS
                                 Per-severity caps (0.15.0): the same cap for
-                                the minor tier, ``outofscope``-severity
-                                findings. ``outofscope`` is a severity, not
+                                the lowest tier, ``minor``-severity
+                                findings (named ``outofscope`` before
+                                0.46.0; PRXREF_MAX_OUTOFSCOPE_FINDINGS and
+                                max_outofscope_findings still work, with a
+                                deprecation warning). ``minor`` is a severity, not
                                 ticket scope ``out`` (see
                                 PRXREF_TICKET_CONTEXT_FILE); ``spec`` is
                                 never capped. >= 0; unset (default) =
@@ -243,7 +246,7 @@ LLM / pipeline:
                                 record, --format json and the traces.
   PRXREF_SEVERITY_MARKERS       Finding glyphs (#59): comma-separated
                                 name=glyph pairs overriding any of error,
-                                warning, spec, outofscope and
+                                warning, spec, minor and
                                 out_of_ticket, e.g.
                                 "error=🔴,warning=🟡"; whitespace around
                                 pairs, names and glyphs is stripped. A
@@ -402,7 +405,7 @@ LLM / pipeline:
                                 renders the packaged worker.md byte for
                                 byte. "thorough" adds a "Reviewer
                                 suggestions" section asking each chunk
-                                worker for maintainer-style outofscope
+                                worker for maintainer-style minor
                                 suggestions (naming, simpler constructs,
                                 missing tests or docs, design questions):
                                 higher recall, lower precision, about three
@@ -531,7 +534,7 @@ LLM / pipeline:
                                 branch), a versioning finding whose own file,
                                 or the surface it names, is absent from the
                                 default branch is lowered to the minor tier
-                                (outofscope) with a note, never dropped.
+                                (minor) with a note, never dropped.
                                 With --repo-dir a git checkout holding the
                                 default branch ref, the surface is searched
                                 over the whole default branch and the 3
@@ -1002,6 +1005,7 @@ Config file (#38):
 from __future__ import annotations
 
 import difflib
+import logging
 import math
 import os
 import re
@@ -1063,7 +1067,7 @@ _DEFAULTS: dict[str, object] = {
     "confidence_floor": DEFAULT_CONFIDENCE_FLOOR,
     "max_error_findings": DEFAULT_MAX_ERRORS,
     "max_warning_findings": None,
-    "max_outofscope_findings": None,
+    "max_minor_findings": None,
     "max_findings_per_rule": 2,
     "group_findings": False,
     "dedup_similarity": None,
@@ -1276,7 +1280,7 @@ _INT_KEYS = frozenset({
     "spec_max_chars", "spec_digest_tokens",
     "llm_cli_concurrency", "review_rules_max_chars",
     "ticket_context_max_chars", "size_warn_lines", "size_warn_files",
-    "max_warning_findings", "max_outofscope_findings", "scoped_rules_max_chars",
+    "max_warning_findings", "max_minor_findings", "scoped_rules_max_chars",
     "max_findings_per_rule", "repo_context_max_chars", "llm_parse_retries",
     "repo_context_max_reads", "repo_context_max_chunk_reads",
     "max_areas_per_pr", "evidence_max_chars", "verify_errors_max",
@@ -1377,7 +1381,7 @@ class _Range(NamedTuple):
     empty completion), for a timeout (every request fails instantly), for a
     worker count (``ThreadPoolExecutor`` rejects it) and for a chunk count
     (``build_chunks`` raises on the overflow branch). Zero IS meaningful for the
-    error, warning and outofscope caps, where it means "report none of that
+    error, warning and minor caps, where it means "report none of that
     severity", for the per-rule cap, where it turns the cap off, for the
     context-line count, where it means "emit the changed
     lines only", for the sampling seed,
@@ -1439,7 +1443,7 @@ _RANGES: dict[str, _Range] = {
     "size_warn_lines": _Range(0, low_inclusive=True),
     "size_warn_files": _Range(0, low_inclusive=True),
     "max_warning_findings": _Range(0, low_inclusive=True),
-    "max_outofscope_findings": _Range(0, low_inclusive=True),
+    "max_minor_findings": _Range(0, low_inclusive=True),
     "max_findings_per_rule": _Range(0, low_inclusive=True),
     "verify_errors_max": _Range(0, low_inclusive=True),
     "reply_max": _Range(0, low_inclusive=True),
@@ -1461,6 +1465,7 @@ _RANGES: dict[str, _Range] = {
 _LEGACY_ENV_ALIASES: dict[str, str] = {
     "max_error_findings": _ENV_PREFIX + "MAX_ERRORS",
     "evidence_max_chars": _ENV_PREFIX + "EVIDENCE_MAX_CHUNK_CHARS",
+    "max_minor_findings": _ENV_PREFIX + "MAX_OUTOFSCOPE_FINDINGS",
 }
 
 #: Deprecated config-file key names still read, each mapped to its key. A
@@ -1468,7 +1473,24 @@ _LEGACY_ENV_ALIASES: dict[str, str] = {
 #: file a previous release accepted into a configuration error.
 _LEGACY_FILE_KEYS: dict[str, str] = {
     "evidence_max_chunk_chars": "evidence_max_chars",
+    "max_outofscope_findings": "max_minor_findings",
 }
+
+#: Legacy names that log a deprecation WARNING when used: the names of the
+#: ``outofscope`` severity tier, renamed ``minor`` in #221.
+_DEPRECATED_NAMES: frozenset[str] = frozenset({
+    _ENV_PREFIX + "MAX_OUTOFSCOPE_FINDINGS", "max_outofscope_findings",
+})
+
+logger = logging.getLogger(__name__)
+
+
+def _warn_deprecated(where: str, old: str, new: str) -> None:
+    if old in _DEPRECATED_NAMES:
+        logger.warning(
+            "%s: %s is deprecated (the 'outofscope' tier was renamed 'minor' in #221); "
+            "use %s instead", where, old, new,
+        )
 
 #: The repository config file auto-discovered in the working directory (#38).
 CONFIG_FILE_NAME = ".prxref.toml"
@@ -1487,7 +1509,7 @@ FILE_KEYS = frozenset({
     "llm_timeout_per_1k",
     "llm_temperature", "llm_seed", "llm_cli_concurrency", "llm_parse_retries",
     "confidence_floor", "max_error_findings", "max_warning_findings",
-    "max_outofscope_findings", "max_findings_per_rule", "group_findings",
+    "max_minor_findings", "max_findings_per_rule", "group_findings",
     "dedup_similarity", "dedup_code_overlap", "max_chunks", "chunk_token_budget",
     "chunk_max_files",
     "chunk_context_lines", "max_workers", "max_inline_comments",
@@ -1780,6 +1802,8 @@ def _read_config_file(
                 f"{name}: both {key!r} and its deprecated name {written!r} are "
                 f"set; keep {key!r} only; see {CONFIG_DOCS_URL}"
             )
+        if key != written:
+            _warn_deprecated(name, written, key)
         typed[key] = written
         if isinstance(raw, dict):
             raise ConfigError(
@@ -1883,7 +1907,7 @@ def _check_ranges(cfg: dict[str, object], sources: dict[str, str]) -> None:
     (``size_warn_lines``, ``size_warn_files``) are the second such class:
     ``None`` means the advisory is off, because 0 is a legal threshold and
     cannot double as "unset". The 0.15.0 keys add two more: the warning and
-    outofscope caps (``max_warning_findings``, ``max_outofscope_findings``),
+    minor caps (``max_warning_findings``, ``max_minor_findings``),
     where ``None`` means unlimited because 0 caps every finding of that
     severity, and ``dedup_similarity``, where ``None`` means the
     reworded-duplicate pass is off. ``llm_seed`` also takes the exact
@@ -2255,6 +2279,8 @@ def load_config_with_sources(
             if legacy:
                 raw = os.environ.get(legacy)
                 name = legacy
+                if raw is not None and raw.strip():
+                    _warn_deprecated("environment", legacy, _ENV_PREFIX + key.upper())
         if raw is None or not raw.strip():
             continue
         cfg[key] = _coerce_env(key, raw, name)

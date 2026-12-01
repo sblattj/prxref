@@ -51,7 +51,7 @@ FINDINGS = [
     _f("a.py", 3, "error", "in"),
     _f("b.py", 0, "warning"),
     _f("c.py", 5, "spec", "in"),
-    _f("d.py", 7, "outofscope"),
+    _f("d.py", 7, "minor"),
     _f("e.py", 9, "warning", "out", "outside thing"),
     _f("g.py", 2, "error", "out", "outside error"),
 ]
@@ -84,29 +84,29 @@ BASELINE_SPEC_NOTE = (
 )
 BASELINE_SUMMARY = (
     "## prxref automated review: Request-Changes\n\nPR: Add widget · files reviewed: 2\n\n"
-    "🟥 2 error · 🟧 2 warning · 🔍 1 spec · ⬜ 1 outofscope\n"
+    "🟥 2 error · 🟧 2 warning · 🔍 1 spec · ⬜ 1 minor\n"
     "> 🔍 Spec-grounded: 2 source(s) · 1 constraint(s) injected\n"
     "> ⚠️ Spec fetch failed for 1 source(s): source 2 (file): boom\n\n"
     "- 🟥 `a.py:3` — error problem\n- 🟧 `b.py:—` — warning problem\n"
-    "- 🔍 `c.py:5` — spec problem\n- ⬜ `d.py:7` — outofscope problem\n\n"
+    "- 🔍 `c.py:5` — spec problem\n- ⬜ `d.py:7` — minor problem\n\n"
     "**🟦 Outside the ticket (2)**\n\n"
     "- 🟦 🟧 `e.py:9` — outside thing\n- 🟦 🟥 `g.py:2` — outside error\n\n"
     "---\n\nReviewed by prxref · model=m · 150 tok · 1.2s\n"
 )
 BASELINE_FALLBACK_SUMMARY = (
     "🤖 **prxref review — Request-Changes**\n\nPR: Add widget\n\n"
-    "Files reviewed: 1 · 🟥 2 error · 🟧 2 warning · 🔍 1 spec · ⬜ 1 outofscope\n"
+    "Files reviewed: 1 · 🟥 2 error · 🟧 2 warning · 🔍 1 spec · ⬜ 1 minor\n"
     "> 🔍 Spec-grounded: 2 source(s) · 1 constraint(s) injected\n"
     "> ⚠️ Spec fetch failed for 1 source(s): source 2 (file): boom\n\n"
     "- 🟥 `a.py:3` — error problem\n- 🟧 `b.py:—` — warning problem\n"
-    "- 🔍 `c.py:5` — spec problem\n- ⬜ `d.py:7` — outofscope problem\n\n"
+    "- 🔍 `c.py:5` — spec problem\n- ⬜ `d.py:7` — minor problem\n\n"
     "**🟦 Outside the ticket (2)**\n\n"
     "- 🟦 🟧 `e.py:9` — outside thing\n- 🟦 🟥 `g.py:2` — outside error\n\n"
     "Reviewed by prxref · model=m · 150 tok · 1.2s"
 )
 BASELINE_ALL_OUTSIDE = (
     "## prxref automated review: Approved\n\nPR: Add widget · files reviewed: 1\n\n"
-    "🟥 0 error · 🟧 1 warning · 🔍 0 spec · ⬜ 0 outofscope\n\n"
+    "🟥 0 error · 🟧 1 warning · 🔍 0 spec · ⬜ 0 minor\n\n"
     "No in-ticket findings.\n\n**🟦 Outside the ticket (1)**\n\n"
     "- 🟦 🟧 `e.py:9` — outside thing\n\n---\n\nReviewed by prxref · model=m · 3 tok · 0.0s\n"
 )
@@ -122,12 +122,12 @@ BASELINE_FORMAT_FINDING = (
 )
 BASELINE_FMT_SUMMARY = (
     "## 🛑 Request-Changes\n\n"
-    "**Findings:** 🟥 2 error · 🟧 2 warning · 🔍 1 spec · ⬜ 2 outofscope\n\n"
+    "**Findings:** 🟥 2 error · 🟧 2 warning · 🔍 1 spec · ⬜ 2 minor\n\n"
     "7 active of 8 raw\n\n"
     "| Severity | Location | Title |\n| --- | --- | --- |\n"
     "| 🟥 | a.py:3 | error problem |\n| 🟦 🟥 | g.py:2 | outside error |\n"
     "| 🟧 | b.py | warning problem |\n| 🟦 🟧 | e.py:9 | outside thing |\n"
-    "| 🔍 | c.py:5 | spec problem |\n| ⬜ | d.py:7 | outofscope problem |\n"
+    "| 🔍 | c.py:5 | spec problem |\n| ⬜ | d.py:7 | minor problem |\n"
     "| ⬜ | h.py:1 | bogus problem |\n"
     "<details>\n<summary>Dropped findings: 1 (retained for audit)</summary>\n\n"
     "- 1 × unspecified\n\n"
@@ -186,9 +186,9 @@ class TestDefaultsAreByteIdentical:
 
 class TestParseOverrides:
     def test_full_table(self):
-        raw = "error=🔴,warning=🟡,spec=🔎,outofscope=⚪,out_of_ticket=🔷"
+        raw = "error=🔴,warning=🟡,spec=🔎,minor=⚪,out_of_ticket=🔷"
         assert markers.parse_overrides(raw) == {
-            "error": "🔴", "warning": "🟡", "spec": "🔎", "outofscope": "⚪",
+            "error": "🔴", "warning": "🟡", "spec": "🔎", "minor": "⚪",
             "out_of_ticket": "🔷",
         }
 
@@ -209,9 +209,9 @@ class TestParseOverrides:
         assert markers.parse_overrides("error=a=b") == {"error": "a=b"}
 
     def test_configure_reaches_every_accessor(self):
-        with markers.overridden("error=E,outofscope=O,out_of_ticket=T"):
+        with markers.overridden("error=E,minor=O,out_of_ticket=T"):
             assert markers.active_severity_markers() == {
-                "error": "E", "warning": "🟧", "spec": "🔍", "outofscope": "O",
+                "error": "E", "warning": "🟧", "spec": "🔍", "minor": "O",
             }
             assert markers.out_of_ticket_marker() == "T"
             assert markers.fallback_marker() == "O"
@@ -219,7 +219,7 @@ class TestParseOverrides:
             assert marker_for("warning", "out") == "T 🟧"
             assert markers.marker_slots() == {
                 "error_marker": "E", "warning_marker": "🟧", "spec_marker": "🔍",
-                "outofscope_marker": "O", "out_of_ticket_marker": "T",
+                "minor_marker": "O", "out_of_ticket_marker": "T",
             }
         assert markers.fallback_marker() == FALLBACK_MARKER
         assert markers.out_of_ticket_marker() == OUT_OF_TICKET_MARKER
@@ -260,11 +260,11 @@ ERROR_CASES = [
     (
         "eror=X",
         "unknown marker name 'eror'; did you mean 'error'? "
-        "(known: error, warning, spec, outofscope, out_of_ticket)",
+        "(known: error, warning, spec, minor, out_of_ticket)",
     ),
     (
         "zzz=X",
-        "unknown marker name 'zzz' (known: error, warning, spec, outofscope, out_of_ticket)",
+        "unknown marker name 'zzz' (known: error, warning, spec, minor, out_of_ticket)",
     ),
     ("error", "pair 'error' has no '='; expected name=glyph"),
     ("=X", "pair '=X' has an empty name; expected name=glyph"),
@@ -380,17 +380,17 @@ class TestSeverityMarkerLoading:
         assert seen[1]["error_marker"] == "🟥"
 
 
-OVERRIDE = "error=E,warning=W,spec=S,outofscope=O,out_of_ticket=T"
+OVERRIDE = "error=E,warning=W,spec=S,minor=O,out_of_ticket=T"
 
 
 class TestTheOverrideReachesEverySurface:
     def test_summary_counts_bullets_heading_and_spec_note(self):
         with markers.overridden(OVERRIDE):
             rendered = _summary()
-        assert "E 2 error · W 2 warning · S 1 spec · O 1 outofscope\n" in rendered
+        assert "E 2 error · W 2 warning · S 1 spec · O 1 minor\n" in rendered
         assert "> S Spec-grounded: 2 source(s)" in rendered
         assert "- E `a.py:3` — error problem\n" in rendered
-        assert "- O `d.py:7` — outofscope problem\n" in rendered
+        assert "- O `d.py:7` — minor problem\n" in rendered
         assert "**T Outside the ticket (2)**" in rendered
         assert "- T W `e.py:9` — outside thing\n" in rendered
         assert not any(g in rendered for g in (*SEVERITY_MARKERS.values(), OUT_OF_TICKET_MARKER))
@@ -398,13 +398,13 @@ class TestTheOverrideReachesEverySurface:
     def test_fallback_summary(self):
         with markers.overridden(OVERRIDE):
             rendered = _summary(orchestrator._FALLBACK_SUMMARY_TEMPLATE)
-        assert "Files reviewed: 2 · E 2 error · W 2 warning · S 1 spec · O 1 outofscope\n" in rendered
+        assert "Files reviewed: 2 · E 2 error · W 2 warning · S 1 spec · O 1 minor\n" in rendered
         assert "**T Outside the ticket (2)**" in rendered
 
     def test_a_partial_override_keeps_the_rest(self):
         with markers.overridden("warning=W"):
             rendered = _summary()
-        assert "🟥 2 error · W 2 warning · 🔍 1 spec · ⬜ 1 outofscope\n" in rendered
+        assert "🟥 2 error · W 2 warning · 🔍 1 spec · ⬜ 1 minor\n" in rendered
         assert "- 🟦 W `e.py:9` — outside thing" in rendered
 
     def test_inline_headers(self):
@@ -420,14 +420,14 @@ class TestTheOverrideReachesEverySurface:
         with markers.overridden(OVERRIDE):
             rendered = _fmt_summary()
             inline = formatter.format_inline_comment(FINDINGS[4], "attr")
-        assert "**Findings:** E 2 error · W 2 warning · S 1 spec · O 2 outofscope\n" in rendered
+        assert "**Findings:** E 2 error · W 2 warning · S 1 spec · O 2 minor\n" in rendered
         assert "| T E | g.py:2 | outside error |" in rendered
         assert "| O | h.py:1 | bogus problem |" in rendered
         assert inline == "T W **[OUTSIDE TICKET] outside thing**\n\nbody text\n\n*attr*"
 
     def test_an_operator_template_can_place_every_slot(self):
         template = (
-            "{error_marker}{warning_marker}{spec_marker}{outofscope_marker}"
+            "{error_marker}{warning_marker}{spec_marker}{minor_marker}"
             "{out_of_ticket_marker}\n{findings}"
         )
         with markers.overridden(OVERRIDE):
@@ -443,7 +443,7 @@ class TestPromptTemplateSlots:
         d = tmp_path / "prompts"
         d.mkdir()
         (d / "summary.md").write_text(
-            "{error_marker} {warning_marker} {spec_marker} {outofscope_marker} "
+            "{error_marker} {warning_marker} {spec_marker} {minor_marker} "
             "{out_of_ticket_marker}\n{findings}\n", encoding="utf-8",
         )
         with caplog.at_level(logging.WARNING):

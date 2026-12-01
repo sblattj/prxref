@@ -11,7 +11,7 @@ Both of the issue's synthetic repros, as written there:
   method throws first.
 
 ``contained_claims.apply_contained_claim_check`` lowers each to
-``outofscope`` (minor) with the guard named, through ``orchestrate_review``
+``minor`` (minor) with the guard named, through ``orchestrate_review``
 too, and leaves the unguarded variants of both alone.
 """
 from __future__ import annotations
@@ -145,7 +145,7 @@ class TestCaseOneNullReturnGuardedByCaller:
     def test_the_issue_case_is_lowered_with_the_guard_named(self):
         f, reason = _check(CASE_ONE, CASE_ONE_DIFF)
         assert reason == "null_return_guarded_by_caller"
-        assert f.severity == "outofscope" and f.confidence == 0.85
+        assert f.severity == "minor" and f.confidence == 0.85
         assert "`parser/src/main/java/config/parser/ConfigParser.java:5`" in f.body
         assert "`InvalidConfigException`" in f.body
         assert f.body.startswith(CASE_ONE["body"])
@@ -301,7 +301,7 @@ class TestCaseOneWriterRulesOutNull:
     def test_the_only_writer_storing_the_field_read_contains_the_claim(self):
         f, reason = _check(CASE_ONE, CASE_ONE_UNGUARDED_DIFF)
         assert reason == "null_return_ruled_out_by_writer"
-        assert f.severity == "outofscope" and f.title == CASE_ONE["title"]
+        assert f.severity == "minor" and f.title == CASE_ONE["title"]
         assert "`writer/store.py:2`" in f.body and "`Text`" in f.body and "`text()`" in f.body
         assert "Writers outside this PR are not visible" in f.body
 
@@ -431,7 +431,7 @@ class TestCaseTwoPreconditionRulesOutPreexisting:
     def test_the_issue_case_is_lowered_with_the_check_named(self):
         f, reason = _check(CASE_TWO, CASE_TWO_DIFF)
         assert reason == "precondition_rules_out_preexisting"
-        assert f.severity == "outofscope"
+        assert f.severity == "minor"
         assert f"`{ACCOUNTS_PATH}:4`" in f.body and "race" in f.body
 
     def test_no_absence_check_keeps_the_warning(self):
@@ -533,7 +533,7 @@ class TestCaseTwoPreconditionRulesOutPreexisting:
 
 
 class TestPassThrough:
-    @pytest.mark.parametrize("severity", ["outofscope", "spec"])
+    @pytest.mark.parametrize("severity", ["minor", "spec"])
     def test_only_errors_and_warnings_are_lowered(self, severity):
         original = Finding(**{**CASE_ONE, "severity": severity})
         out, _ = apply_contained_claim_check([original], parse_unified_diff(CASE_ONE_DIFF))
@@ -567,7 +567,7 @@ class TestThroughTheOrchestrator:
             FakeForge(diff=CASE_ONE_DIFF), REF, llm, post=False, max_workers=1,
         )
         (f,) = res["findings_active"]
-        assert f.severity == "outofscope" and "ConfigParser.java:5" in f.body
+        assert f.severity == "minor" and "ConfigParser.java:5" in f.body
         assert not f.body.endswith(CONTAINMENT_NOTE_SUFFIX)
         assert res["contained_claims"] == {"null_return_guarded_by_caller": 1}
 
@@ -577,7 +577,7 @@ class TestThroughTheOrchestrator:
             FakeForge(diff=CASE_ONE_UNGUARDED_DIFF), REF, llm, post=False, max_workers=1,
         )
         (f,) = res["findings_active"]
-        assert f.severity == "outofscope" and "writer/store.py:2" in f.body
+        assert f.severity == "minor" and "writer/store.py:2" in f.body
         assert res["contained_claims"] == {"null_return_ruled_out_by_writer": 1}
 
     def test_case_two_posts_as_minor(self):
@@ -586,7 +586,7 @@ class TestThroughTheOrchestrator:
             FakeForge(diff=CASE_TWO_DIFF), REF, llm, post=False, max_workers=1,
         )
         (f,) = res["findings_active"]
-        assert f.severity == "outofscope" and f"{ACCOUNTS_PATH}:4" in f.body
+        assert f.severity == "minor" and f"{ACCOUNTS_PATH}:4" in f.body
         assert res["contained_claims"] == {"precondition_rules_out_preexisting": 1}
 
     def test_an_unguarded_case_keeps_its_warning_and_no_record_key(self):

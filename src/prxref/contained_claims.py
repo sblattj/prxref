@@ -11,7 +11,7 @@ the finding uses and its own file's name does not, such as ``the parser`` for
 ``ConfigParser.java``, a parameter of the function the check sits in), and the
 check's own block (at most :data:`GUARD_WINDOW` lines) throws or raises a
 named exception, the caller already turns the null into a clear error. The
-claimed failure cannot happen, so the finding drops to ``outofscope`` (shown
+claimed failure cannot happen, so the finding drops to ``minor`` (shown
 as minor) with the guard named.
 
 ``null_return_ruled_out_by_writer``: the same null-return claim, where the
@@ -24,7 +24,7 @@ the field the read uses as a named argument (``Text=text``) whose value is a
 bare name (not a null literal, not one the writer's file shows nullable), the
 only writer the PR shows always stores that field, so the null case the
 finding claims does not come from this PR's writes. The finding drops to
-``outofscope`` with the writer named. A positional writer, a second writer,
+``minor`` with the writer named. A positional writer, a second writer,
 one that leaves the field out, or a value that is any other expression (a
 ternary, call, subscript, attribute or literal) ties nothing. Writers outside
 the diff are not visible, and the note says so.
@@ -38,12 +38,12 @@ function, above the anchor in the same hunk, adds or keeps an existence check
 uses, and whose own block (at most :data:`GUARD_WINDOW` lines) throws, raises
 or returns, a pre-existing value
 never reaches the delete. Only a race between the check and the create is
-left, so the finding drops to ``outofscope`` with the check named.
+left, so the finding drops to ``minor`` with the check named.
 
 The appended ``Contained:`` paragraph names the guard and says it is handled
 there, so :func:`prxref.quality.apply_containment_note` adds no
 ``[containment boundary not stated]`` suffix afterwards. The check never drops
-a finding and never moves confidence; a dropped finding, an ``outofscope`` or
+a finding and never moves confidence; a dropped finding, an ``minor`` or
 ``spec`` finding, and a body that already holds ``Contained:`` pass through as
 the same object.
 """
@@ -149,7 +149,7 @@ def apply_contained_claim_check(
     Returns the findings in input order and, per finding, the name from
     :data:`CONTAINED_REASONS` that fired, ``None`` for a finding passed
     through as the same object. A lowered finding keeps its title, file,
-    line and confidence; its severity becomes ``outofscope`` and its body
+    line and confidence; its severity becomes ``minor`` and its body
     gains a ``Contained:`` paragraph naming the guard's ``file:line``.
     """
     by_path = {f.path: f for f in files}
@@ -177,7 +177,7 @@ def apply_contained_claim_check(
             reasons.append(None)
             continue
         body = f"{f.body}\n\n{note}" if f.body else note
-        out.append(replace(f, severity="outofscope", body=body))
+        out.append(replace(f, severity="minor", body=body))
         reasons.append(reason)
     return out, reasons
 

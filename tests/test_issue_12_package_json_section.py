@@ -5,7 +5,7 @@ The 2026-09-04 inbox report, issue 12 §2 (private, not tracked): on ``acme-mcp`
 a pull request, prxref flagged ``vitest`` as a production dependency at
 ``apps/server/package.json:20`` — line 20 is ``"@acme-mcp/gamma": "*",``, a
 ``dependencies`` entry, not the ``vitest`` line (which is line 37, inside
-``devDependencies``). Posted as an OUTOFSCOPE comment, then retracted.
+``devDependencies``). Posted as an MINOR comment, then retracted.
 
 Frozen contract: ``prxref.quality.apply_manifest_claim_check(findings,
 files: list[FileDiff]) -> list[Finding]`` for findings on package.json files
@@ -128,7 +128,7 @@ BODY = (
 
 def _finding(line: int) -> Finding:
     return Finding(
-        file=PKG_PATH, line=line, severity="outofscope", confidence=0.8,
+        file=PKG_PATH, line=line, severity="minor", confidence=0.8,
         title=TITLE, body=BODY,
     )
 
@@ -149,7 +149,7 @@ class TestAAnchorAtGammaLine:
 
     def test_end_to_end(self):
         response = json.dumps({"findings": [
-            {"file": PKG_PATH, "line": 20, "severity": "outofscope",
+            {"file": PKG_PATH, "line": 20, "severity": "minor",
              "confidence": 0.8, "title": TITLE, "body": BODY},
         ]})
         forge = FakeForge(diff=PACKAGE_JSON_DIFF)
@@ -176,7 +176,7 @@ class TestBAnchorAtVitestLine:
 
     def test_end_to_end(self):
         response = json.dumps({"findings": [
-            {"file": PKG_PATH, "line": 37, "severity": "outofscope",
+            {"file": PKG_PATH, "line": 37, "severity": "minor",
              "confidence": 0.8, "title": TITLE, "body": BODY},
         ]})
         forge = FakeForge(diff=PACKAGE_JSON_DIFF)
@@ -255,7 +255,7 @@ class TestDControls:
     def test_correct_devdependency_claim_stays_active(self):
         files = parse_unified_diff(PACKAGE_JSON_DIFF)
         f = Finding(
-            file=PKG_PATH, line=37, severity="outofscope", confidence=0.8,
+            file=PKG_PATH, line=37, severity="minor", confidence=0.8,
             title="vitest ^4.0.18 added to devDependencies",
             body="This adds `vitest` as a test runner dependency for the mcp app.",
         )

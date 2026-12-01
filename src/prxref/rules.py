@@ -50,6 +50,7 @@ from dataclasses import dataclass, replace
 from .llm import ConfigError
 from .quality import SEVERITIES
 from .text_inputs import CappedText, cap_text, check_readable_path, confine_to_cwd, decode_text
+from .triage import LEGACY_MINOR_SEVERITY, SEVERITY_MINOR
 
 logger = logging.getLogger(__name__)
 
@@ -294,11 +295,18 @@ def split_front_matter(
             raise fail(lineno, f"severity map entry must be '<word>: <tier>', got {raw.strip()!r}")
         word = " ".join(entry.group(2).split()).casefold()
         tier = entry.group(4).casefold()
+        if tier == LEGACY_MINOR_SEVERITY:
+            logger.warning(
+                "%s: line %d maps '%s' to 'outofscope', the old name of the 'minor' tier "
+                "(renamed in #221); read as 'minor'. Write '%s: minor' instead.",
+                source, lineno, word, word,
+            )
+            tier = SEVERITY_MINOR
         if tier in RESERVED_SEVERITIES:
             raise fail(
                 lineno,
                 f"'{tier}' is reserved for spec-grounded findings (PRXREF_SPEC_SOURCES / "
-                "--spec); map team words to error, warning, or outofscope",
+                "--spec); map team words to error, warning, or minor",
             )
         if tier not in MAPPABLE_SEVERITIES:
             raise fail(
@@ -306,9 +314,17 @@ def split_front_matter(
                 f"unknown severity '{tier}' for '{word}'; expected one of "
                 f"{', '.join(sorted(MAPPABLE_SEVERITIES))}",
             )
+        if word == LEGACY_MINOR_SEVERITY:
+            word = SEVERITY_MINOR
         if word in SEVERITIES:
             if word == tier:
                 continue
+            if word == SEVERITY_MINOR:
+                raise fail(
+                    lineno,
+                    "cannot remap 'minor': it is prxref's own lowest tier since #221 "
+                    "(formerly 'outofscope'); drop this line, or rename the team word",
+                )
             raise fail(lineno, f"cannot remap prxref's own severity '{word}'")
         previous = severity_map.get(word)
         if previous is not None and previous != tier:

@@ -33,7 +33,7 @@ listener is on.
 | Name | Type | Labels | Meaning |
 | --- | --- | --- | --- |
 | `prxref_reviews_total` | counter | `verdict` (`Approved`, `Request-Changes`, `Error`, `other`) | Finished reviews. |
-| `prxref_findings_posted_total` | counter | `severity` (`error`, `warning`, `spec`, `outofscope`, `other`) | Active findings of finished reviews. |
+| `prxref_findings_posted_total` | counter | `severity` (`error`, `warning`, `spec`, `minor`, `other`) | Active findings of finished reviews. |
 | `prxref_findings_dropped_total` | counter | `gate` | Findings dropped by a quality pass, labelled with the pass that wrote the `drop_reason` (for example `apply_hedge_gate`, `apply_quality_gate`, `apply_thread_dedup`, `apply_sweep_dedup`); `other` when no known reason matches. The reasons are tabulated in [quality.md](quality.md#drop-reasons). |
 | `prxref_llm_cost_usd_total` | counter | `model` | Dollar cost of reviews, split by the exact model name that answered each review unit (the run record's `cost_by_model`). A model with a unit no source could price is left out and counts in `prxref_llm_cost_unknown_reviews_total` instead. |
 | `prxref_llm_cost_unknown_reviews_total` | counter | none | Reviews in which at least one model's cost no source could price (never counted as 0). |

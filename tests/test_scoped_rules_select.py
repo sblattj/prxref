@@ -193,8 +193,8 @@ class TestByteIdentity:
 
     @pytest.mark.parametrize("unit", UNITS)
     def test_scoped_words_the_always_on_map_already_has_keep_the_block_identical(self, cwd, unit):
-        always_on = _always_on(cwd, severity={"blocker": "error", "nit": "outofscope"})
-        scoped = _scoped([_java(cwd, severity={"nit": "outofscope"})], always_on=always_on)
+        always_on = _always_on(cwd, severity={"blocker": "error", "nit": "minor"})
+        scoped = _scoped([_java(cwd, severity={"nit": "minor"})], always_on=always_on)
         assert _block(unit, scoped, ["docs/guide.md"], always_on).text == always_on.prompt_block(unit)
 
     @pytest.mark.parametrize("unit", UNITS)
@@ -226,35 +226,35 @@ class TestByteIdentity:
     @pytest.mark.parametrize("unit", UNITS)
     def test_a_new_scoped_word_reaches_an_unmatched_unit_through_the_severity_paragraph(self, cwd, unit):
         always_on = _always_on(cwd, severity={"blocker": "error"})
-        scoped = _scoped([_helm(cwd, severity={"nit": "outofscope"})], always_on=always_on)
+        scoped = _scoped([_helm(cwd, severity={"nit": "minor"})], always_on=always_on)
         block = _block(unit, scoped, ["docs/guide.md"], always_on)
         assert block.text != always_on.prompt_block(unit)
         assert block.text == "\n\n".join([
             RULES_HEADING,
             _framing(unit),
-            _severity("`blocker` → `error`; `nit` → `outofscope`"),
+            _severity("`blocker` → `error`; `nit` → `minor`"),
             f"<team_rules>\n{ALWAYS_BODY}\n</team_rules>",
         ])
         assert block == ScopedBlock(block.text, (), None, ())
 
     def test_a_new_scoped_word_with_no_always_on_file_gives_a_map_only_block(self, cwd):
-        scoped = _scoped([_helm(cwd, severity={"nit": "outofscope"})])
+        scoped = _scoped([_helm(cwd, severity={"nit": "minor"})])
         assert _block("worker", scoped, ["docs/guide.md"]).text == "\n\n".join([
-            RULES_HEADING, _framing("worker"), _severity("`nit` → `outofscope`"),
+            RULES_HEADING, _framing("worker"), _severity("`nit` → `minor`"),
         ])
 
 
 class TestBlock:
     def test_scoped_only_block_byte_for_byte(self, cwd):
         java = _java(cwd, severity={"blocker": "error"})
-        _helm(cwd, severity={"nit": "outofscope"})
+        _helm(cwd, severity={"nit": "minor"})
         general = _general(cwd)
         scoped = _scoped(["rules"])
         block = _block("worker", scoped, ["src/main/A.java"])
         assert block.text == (
             f"{RULES_HEADING}\n\n"
             f"{_framing('worker')}\n\n"
-            f"{_severity('`blocker` → `error`; `nit` → `outofscope`')}\n\n"
+            f"{_severity('`blocker` → `error`; `nit` → `minor`')}\n\n"
             '<team_rules source="rules/10-java.md" applies_to="**/*.java, !**/src/test/**">\n'
             f"{JAVA_BODY}\n"
             "</team_rules>\n\n"
@@ -274,15 +274,15 @@ class TestBlock:
 
     @pytest.mark.parametrize("unit", UNITS)
     def test_always_on_and_scoped_share_one_heading_framing_and_merged_map(self, cwd, unit):
-        always_on = _always_on(cwd, severity={"blocker": "error", "nit": "outofscope"})
+        always_on = _always_on(cwd, severity={"blocker": "error", "nit": "minor"})
         scoped = _scoped(
-            [_java(cwd, severity={"nit": "outofscope", "must": "error"}), _helm(cwd)], always_on=always_on,
+            [_java(cwd, severity={"nit": "minor", "must": "error"}), _helm(cwd)], always_on=always_on,
         )
         text = _block(unit, scoped, ["src/A.java", "charts/x.yaml"], always_on).text
         assert text == "\n\n".join([
             RULES_HEADING,
             _framing(unit),
-            _severity("`blocker` → `error`; `nit` → `outofscope`; `must` → `error`"),
+            _severity("`blocker` → `error`; `nit` → `minor`; `must` → `error`"),
             f"<team_rules>\n{ALWAYS_BODY}\n</team_rules>",
             '<team_rules source="rules/10-java.md" applies_to="**/*.java, !**/src/test/**">\n'
             f"{JAVA_BODY}\n</team_rules>",
@@ -449,14 +449,14 @@ class TestTotalCap:
 
 class TestMergedSeverityMap:
     def test_always_on_words_come_first_then_words_only_scoped_files_map(self, cwd):
-        always_on = _always_on(cwd, severity={"blocker": "error", "nit": "outofscope"})
+        always_on = _always_on(cwd, severity={"blocker": "error", "nit": "minor"})
         scoped = _scoped(
-            [_java(cwd, severity={"must": "error", "nit": "outofscope"}), _helm(cwd, severity={"meh": "warning"})],
+            [_java(cwd, severity={"must": "error", "nit": "minor"}), _helm(cwd, severity={"meh": "warning"})],
             always_on=always_on,
         )
         merged = scoped.merged_severity_map(always_on)
         assert list(merged.items()) == [
-            ("blocker", "error"), ("nit", "outofscope"), ("must", "error"), ("meh", "warning"),
+            ("blocker", "error"), ("nit", "minor"), ("must", "error"), ("meh", "warning"),
         ]
 
     def test_with_no_always_on_file_it_is_the_scoped_map(self, cwd):

@@ -29,7 +29,7 @@ SUMMARY_TEMPLATE = (
     "PR: {title}\n\n"
     "Files reviewed: {file_count} · 🟥 {error_count} error · "
     "🟧 {warning_count} warning · 🔍 {spec_count} spec · "
-    "⬜ {outofscope_count} outofscope\n"
+    "⬜ {minor_count} minor\n"
     "{spec_note}{ticket_note}\n\n"
     "{findings}\n\n{attribution}"
 )
@@ -258,7 +258,7 @@ HAPPY_FINDINGS = {
     "src/app.py": [
         {"file": "src/app.py", "line": 3, "severity": "error", "confidence": 0.9,
          "title": "Null deref", "body": "x may be None when config is missing; data loss follows."},
-        {"file": "src/app.py", "line": 7, "severity": "outofscope", "confidence": 0.8,
+        {"file": "src/app.py", "line": 7, "severity": "minor", "confidence": 0.8,
          "title": "Typo", "body": "recieve -> receive in data text."},
     ],
 }
@@ -1193,7 +1193,7 @@ def _review_chunk_failing(errors_by_path: dict[str, str], *, tokens: int = 0):
         error = errors_by_path.get(files[0].path, "")
         findings = [] if error else [
             Finding(
-                file=files[0].path, line=1, severity="outofscope", confidence=0.9,
+                file=files[0].path, line=1, severity="minor", confidence=0.9,
                 title="ok", body="b",
             )
         ]
@@ -2996,7 +2996,7 @@ class TestChunkTimeoutRetry:
             })
             outcome = outcomes.pop(0)
             return [Finding(
-                file=files[0].path, line=1, severity="outofscope",
+                file=files[0].path, line=1, severity="minor",
                 confidence=0.9, title="ok", body="b",
             )] if outcome.get("findings") else [], {
                 "escalations": [], "input_tokens": 5, "output_tokens": 5,

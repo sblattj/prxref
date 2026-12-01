@@ -240,7 +240,7 @@ class TestHarvest:
         )
 
     @pytest.mark.parametrize("severity, scope", [
-        ("error", "in"), ("warning", "out"), ("spec", "unknown"), ("outofscope", "in"),
+        ("error", "in"), ("warning", "out"), ("spec", "unknown"), ("minor", "in"),
     ])
     def test_the_posted_comment_body_parses_through_a_forge_snippet(self, severity, scope):
         f = _finding(severity=severity, scope=scope)

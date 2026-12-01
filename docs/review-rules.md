@@ -73,7 +73,7 @@ chunk worker looks like this:
 
 The team that owns this repository reviews changes against the rules below. Check this chunk against them as well. […]
 
-Team severity words map onto that vocabulary: `blocker` → `error`; `major` → `warning`; `must fix` → `warning`; `nit` → `outofscope`. Classify a problem by the team's definition, then write the mapped word in `severity`.
+Team severity words map onto that vocabulary: `blocker` → `error`; `major` → `warning`; `must fix` → `warning`; `nit` → `minor`. Classify a problem by the team's definition, then write the mapped word in `severity`.
 
 <team_rules>
 # Team rules
@@ -116,7 +116,7 @@ severity:
   blocker: error        # a merge blocker
   major: warning
   "Must Fix": warning
-  nit: outofscope
+  nit: minor
 ---
 # Team rules
 
@@ -130,6 +130,11 @@ team's word anyway, a deterministic pass rewrites it before every other
 quality pass, so `blocker` reaches the quality gate as `error` instead of
 being dropped as `invalid severity: 'blocker'`. See
 [docs/quality.md](quality.md#severity-map-from-team-review-rules).
+
+The `minor` tier was named `outofscope` before 0.46.0 (#221). A map line
+with the old tier (`nit: outofscope`) still loads as `minor`, with one
+WARNING; `minor` is now one of prxref's own severities, so a team word
+`minor` that maps anywhere else is a configuration error.
 
 **The grammar, exactly:**
 
@@ -151,11 +156,11 @@ being dropped as `invalid severity: 'blocker'`. See
   under it is `<word>: <tier>`. Either side may be quoted, and a word may
   contain spaces (`Must Fix`). Words are case-insensitive, and runs of
   whitespace inside them count as one space.
-- **The tiers** are `error`, `warning` and `outofscope`. `spec` is reserved
+- **The tiers** are `error`, `warning` and `minor`. `spec` is reserved
   for findings grounded in a quoted spec constraint (`PRXREF_SPEC_SOURCES` /
   `--spec`), so it is never a legal target: a team word mapped onto it would
   mint spec findings on runs with no spec at all.
-- **prxref's own words** (`error`, `warning`, `spec`, `outofscope`) cannot be
+- **prxref's own words** (`error`, `warning`, `spec`, `minor`) cannot be
   remapped. The identity `error: error` is allowed and ignored.
 - An empty `severity:` block is legal and maps nothing.
 
@@ -173,7 +178,7 @@ Each of these is a configuration error (exit `2`), reported as
 For example:
 
 ```text
-configuration error: --rules-file: .prxref/rules.md:7: unknown severity 'eror' for 'blocker'; expected one of error, outofscope, warning
+configuration error: --rules-file: .prxref/rules.md:7: unknown severity 'eror' for 'blocker'; expected one of error, minor, warning
 ```
 
 The map is nested under `severity:`, rather than written as flat top-level
@@ -204,7 +209,7 @@ configured:
 ```json
 {"path": ".prxref/rules.md", "sha256": "<64 hex>", "chars": 27344, "max_chars": 24000,
  "truncated": true,
- "severity_map": {"blocker": "error", "major": "warning", "must fix": "warning", "nit": "outofscope"}}
+ "severity_map": {"blocker": "error", "major": "warning", "must fix": "warning", "nit": "minor"}}
 ```
 
 - `path` is the path as configured, not resolved.
@@ -395,7 +400,7 @@ export PRXREF_SCOPED_RULES=/etc/prxref/scoped
 ---
 applies_to: ["**/*.java", "!**/src/test/**"]
 severity:
-  nit: outofscope
+  nit: minor
 ---
 - blocker: a public method that returns null instead of an Optional.
 - nit: a wildcard import.
@@ -533,7 +538,7 @@ touches `src/main/java/App.java`:
 
 The team that owns this repository reviews changes against the rules below. Check this chunk against them as well. […]
 
-Team severity words map onto that vocabulary: `blocker` → `error`; `nit` → `outofscope`. Classify a problem by the team's definition, then write the mapped word in `severity`.
+Team severity words map onto that vocabulary: `blocker` → `error`; `nit` → `minor`. Classify a problem by the team's definition, then write the mapped word in `severity`.
 
 <team_rules>
 - blocker: any network call without an explicit timeout.
@@ -595,7 +600,7 @@ rules are configured:
    {"path": ".prxref/scoped/helm.md", "sha256": "<64 hex>", "chars": 47, "max_chars": 24000,
     "truncated": false, "severity_map": {}, "applies_to": ["helm/**"]},
    {"path": ".prxref/scoped/java.md", "sha256": "<64 hex>", "chars": 94, "max_chars": 24000,
-    "truncated": false, "severity_map": {"nit": "outofscope"},
+    "truncated": false, "severity_map": {"nit": "minor"},
     "applies_to": ["**/*.java", "!**/src/test/**"]}],
  "max_chars": 24000,
  "units": {"chunks": [[{"path": ".prxref/scoped/java.md", "chars": 94}],

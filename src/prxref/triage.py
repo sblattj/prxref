@@ -37,6 +37,23 @@ DEFAULT_CONTEXT_LINES: int = 3
 SCOPE_IN, SCOPE_OUT, SCOPE_UNKNOWN = "in", "out", "unknown"
 SCOPES: tuple[str, ...] = (SCOPE_IN, SCOPE_OUT, SCOPE_UNKNOWN)
 
+# prxref's lowest severity tier (misleading naming, a TODO without context, a
+# nit). Before #221 it was spelled ``outofscope``, which read as "not part of
+# the change"; that is what ticket scope ``out`` says, so the tier was renamed.
+# The old spelling is still read wherever a severity comes in (a model
+# answer, a stored run) and means this tier.
+SEVERITY_MINOR = "minor"
+LEGACY_MINOR_SEVERITY = "outofscope"
+
+
+def canonical_severity(raw: object) -> str:
+    """``raw`` stripped and lowercased, with the pre-#221 ``outofscope`` read as ``minor``.
+
+    Anything else, valid or not, passes through for the caller to judge.
+    """
+    value = raw.strip().lower() if isinstance(raw, str) else ""
+    return SEVERITY_MINOR if value == LEGACY_MINOR_SEVERITY else value
+
 
 def normalize_scope(raw: object) -> str:
     """Map a model-supplied ``scope`` value onto :data:`SCOPES`.
@@ -164,7 +181,7 @@ class Finding:
     the PR creates is one), ``context`` for an unchanged line shown inside a
     hunk, ``file`` for a file-level finding on a file the diff touches, and
     ``outside`` for anything else. It is ``""`` until stamped. It is derived
-    from the diff alone, unlike ``scope`` (the ticket) and the ``outofscope``
+    from the diff alone, unlike ``scope`` (the ticket) and the ``minor``
     severity (the minor tier), and it is not part of any identity, dedup key,
     equality or ``repr``.
     """
@@ -465,7 +482,7 @@ def parse_unified_diff(diff: str) -> list[FileDiff]:
 
 
 # Where a finding's line sits in the PR's own diff (issue #221). Unlike
-# ``scope`` (the ticket) and the ``outofscope`` severity (the minor tier),
+# ``scope`` (the ticket) and the ``minor`` severity (the model's call),
 # this is read from the diff alone, never from the model.
 DIFF_LINE_ADDED, DIFF_LINE_CONTEXT, DIFF_LINE_FILE, DIFF_LINE_OUTSIDE = (
     "added", "context", "file", "outside",

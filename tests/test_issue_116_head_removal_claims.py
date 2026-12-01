@@ -284,7 +284,7 @@ def _check(findings, *, read=HEAD.get, listing=LISTING, files=FILES):
 
 class TestThePass:
     def test_the_issue_finding_is_dropped_at_any_severity(self):
-        for severity in ("error", "warning", "outofscope"):
+        for severity in ("error", "warning", "minor"):
             [out] = _check([_finding(TITLE, BODY, severity=severity)])
             assert out.drop_reason == f"claims removal of a symbol defined at head: {HOOK}:3 (useDraftLock)"
 

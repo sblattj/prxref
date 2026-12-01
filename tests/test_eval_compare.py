@@ -98,7 +98,7 @@ C1_A_LABELS = [
     _label("H3", "src/a.py", 30, "error", category="logic"),
 ]
 C2_LABELS = [_label("H1", "src/b.py", 5, "minor", category="security", accepted=False)]
-C2_FINDINGS = [_row("src/b.py", 5, "Token logged")]
+C2_FINDINGS = [_row("src/b.py", 5, "Token logged", "minor")]
 
 
 def _golden_pair(out: Path) -> None:

@@ -32,7 +32,7 @@ import pytest
 from prxref.triage import FileDiff, parse_unified_diff
 
 EVALS_DIR = Path(__file__).resolve().parent
-SEVERITY_VOCABULARY = frozenset({"error", "warning", "outofscope", "spec"})
+SEVERITY_VOCABULARY = frozenset({"error", "warning", "minor", "spec"})
 SOURCE_VOCABULARY = frozenset({"spec", "generic"})
 EXPECTED_KEYS = frozenset(
     {"id", "file", "line_hint", "severity", "must_match", "source"}

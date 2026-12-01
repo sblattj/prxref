@@ -173,7 +173,7 @@ Stage order (v1 — no Jira, no graph, no learnings, no investigator):
    every site, folded members keep their drop reasons, and without a
    reader the pass changes nothing) →
    ``apply_quality_gate(confidence_floor=, max_errors=,
-   max_warning_findings=, max_outofscope_findings=)``, which returns
+   max_warning_findings=, max_minor_findings=)``, which returns
    its findings in content order, so the chunk/sweep boundary is
    re-derived here from finding identity and the gate's stable sort
    (``_split_at_sweep``) rather than carried across the gate as an index
@@ -230,7 +230,7 @@ Stage order (v1 — no Jira, no graph, no learnings, no investigator):
    the operator's ``summary.md`` override when ``prompts`` carries one, with
    placeholders ``{verdict} {title} {file_count} {error_count}
    {warning_count} {spec_count} {spec_note} {ticket_note} {evidence_note}
-   {outofscope_count} {findings} {attribution}`` filled, along with the
+   {minor_count} {findings} {attribution}`` filled, along with the
    marker slots and the optional slots of :func:`_render_summary`
    (per-severity finding groups, head SHA, chunk and token counts), plus
    inline comments for up to ``max_inline_comments`` active findings.
@@ -434,8 +434,8 @@ MAX_REPORTED_REASONS = 3
 # a cap or a rejected anchor costs the run its least-important comments
 # rather than whatever happened to sit at the tail of chunk order. spec sits
 # below warning (a spec violation is an operator-requested contract breach,
-# but not claimed to break at runtime) and above outofscope.
-_SEVERITY_RANK = {"error": 0, "warning": 1, "spec": 2, "outofscope": 3}
+# but not claimed to break at runtime) and above minor.
+_SEVERITY_RANK = {"error": 0, "warning": 1, "spec": 2, "minor": 3}
 
 # The tie-break after severity: within one severity, a finding outside the
 # ticket yields the inline slots to in-ticket and unjudged ones. With no active
@@ -553,14 +553,14 @@ _FALLBACK_SUMMARY_TEMPLATE = (
     "PR: {title}\n\n"
     "Files reviewed: {file_count} · {error_marker} {error_count} error · "
     "{warning_marker} {warning_count} warning · {spec_marker} {spec_count} spec · "
-    "{outofscope_marker} {outofscope_count} outofscope\n"
+    "{minor_marker} {minor_count} minor\n"
     "{spec_note}{ticket_note}{evidence_note}\n"
     "{findings}\n\n{attribution}"
 )
 
 SUMMARY_BULLET_SEPARATOR = " — "
 _SUMMARY_GROUP_LABELS: dict[str, str] = {
-    "error": "Errors", "warning": "Warnings", "spec": "Spec", "outofscope": "Minor",
+    "error": "Errors", "warning": "Warnings", "spec": "Spec", "minor": "Minor",
 }
 
 # A {verdict} placeholder together with the separator joining it to the rest
@@ -662,7 +662,7 @@ def orchestrate_review(
     rule_scoping: str = "on",
     review_depth: str = "standard",
     max_warning_findings: int | None = None,
-    max_outofscope_findings: int | None = None,
+    max_minor_findings: int | None = None,
     max_findings_per_rule: int = 2,
     repo_context: str = "off",
     repo_context_max_chars: int = 12000,
@@ -1130,11 +1130,11 @@ def orchestrate_review(
     posts, trace and logs are exactly a run without it, and the record
     differs only by ``rule_counts``, which is ``None``.
 
-    ``max_warning_findings`` and ``max_outofscope_findings`` are forwarded to
+    ``max_warning_findings`` and ``max_minor_findings`` are forwarded to
     both ``apply_quality_gate`` calls, the summary-only exit's included, as
     its per-severity caps of the same names. ``None`` (the default) is
     unlimited and reads no environment variable; ``0`` drops every finding
-    of that severity. ``outofscope`` is the minor severity, not the ticket
+    of that severity. ``minor`` is the minor severity, not the ticket
     scope ``out``.
 
     ``stable_ids`` is deprecated and ignored (as is ``PRXREF_STABLE_IDS``):
@@ -1827,7 +1827,7 @@ def orchestrate_review(
             evidence_findings=evidence_findings,
             confidence_floor=confidence_floor, max_errors=max_errors,
             max_warning_findings=max_warning_findings,
-            max_outofscope_findings=max_outofscope_findings,
+            max_minor_findings=max_minor_findings,
             ticket_note=ticket_note,
             cost_label=_cost_label(run_inputs, post_cost),
             size_advisory_line=size_advisory_line,
@@ -2657,18 +2657,18 @@ def orchestrate_review(
     # identity and the gate's stable sort rather than carrying it across the
     # gate as an index.
     # Before the gate (#175), so a lowered finding counts toward the
-    # outofscope cap rather than the warning cap, and after every fold, so a
+    # minor cap rather than the warning cap, and after every fold, so a
     # representative is judged once. The record key exists only when it fired.
     findings, contained_reasons = contained_claims.apply_contained_claim_check(findings, files)
     contained_counts = Counter(r for r in contained_reasons if r)
     if contained_counts:
-        logger.info("contained claim check: %d finding(s) lowered to outofscope", sum(contained_counts.values()))
+        logger.info("contained claim check: %d finding(s) lowered to minor", sum(contained_counts.values()))
         tracer.event("contained", "ok", **contained_counts)
         run_inputs["contained_claims"] = dict(sorted(contained_counts.items()))
     gated = apply_quality_gate(
         findings, confidence_floor=confidence_floor, max_errors=max_errors,
         max_warning_findings=max_warning_findings,
-        max_outofscope_findings=max_outofscope_findings,
+        max_minor_findings=max_minor_findings,
     )
     chunk_part, sweep_part = _split_at_sweep(gated, findings, sweep_start)
     # AFTER the gate, deliberately: the duplicate set is built from chunk
@@ -5725,9 +5725,9 @@ def _render_summary(
     Optional slots, filled on every render and absent from the packaged
     template (:data:`prxref.prompt_templates.SUMMARY_OPTIONAL_PLACEHOLDERS`):
     ``{error_findings}``, ``{warning_findings}``, ``{spec_findings}`` and
-    ``{outofscope_findings}`` are the bullets of that severity's findings
+    ``{minor_findings}`` are the bullets of that severity's findings
     not scoped ``"out"`` (a severity outside the four joins
-    ``outofscope``), and ``{outside_ticket_findings}`` those of every
+    ``minor``), and ``{outside_ticket_findings}`` those of every
     ``"out"`` finding, each ``""`` when empty and in ``{findings}`` order.
     Each ``{<group>_section}`` is ``**<marker> <Label>**\\n\\n<bullets>\\n``
     (labels ``Errors``, ``Warnings``, ``Spec``, ``Minor``) or ``""``;
@@ -5766,7 +5766,7 @@ def _render_summary(
     if not include_verdict:
         template = _strip_verdict_stamp(template)
 
-    counts = {"error": 0, "warning": 0, "spec": 0, "outofscope": 0}
+    counts = {"error": 0, "warning": 0, "spec": 0, "minor": 0}
     for f in findings_active:
         counts[f.severity] = counts.get(f.severity, 0) + 1
 
@@ -5827,7 +5827,7 @@ def _render_summary(
         "error_count": str(counts["error"]),
         "warning_count": str(counts["warning"]),
         "spec_count": str(counts["spec"]),
-        "outofscope_count": str(counts["outofscope"]),
+        "minor_count": str(counts["minor"]),
         "spec_note": spec_note,
         "ticket_note": ticket_note,
         "evidence_note": evidence_note,
@@ -6334,12 +6334,12 @@ def _summary_bullets(
 def _summary_group_of(f: Finding) -> str:
     """The summary group a finding renders in: ``outside_ticket`` for scope ``out``, else its severity.
 
-    A severity outside the four known ones joins ``outofscope``, whose glyph
+    A severity outside the four known ones joins ``minor``, whose glyph
     :func:`markers.marker_for` already gives it.
     """
     if f.scope == SCOPE_OUT:
         return "outside_ticket"
-    return f.severity if f.severity in _SUMMARY_GROUP_LABELS else "outofscope"
+    return f.severity if f.severity in _SUMMARY_GROUP_LABELS else "minor"
 
 
 def _format_finding(f: Finding, model: str, suggestion_style: str | None = None) -> str:
@@ -6462,7 +6462,7 @@ def _summary_only_run(
     evidence_findings: list[Finding] | None = None,
     confidence_floor: float | None = None, max_errors: int | None = None,
     max_warning_findings: int | None = None,
-    max_outofscope_findings: int | None = None,
+    max_minor_findings: int | None = None,
     ticket_note: str = "", cost_label: str = "", size_advisory_line: str = "",
     summary_template: str = "", reviewed_head: str | None = None,
     summary_bullet_separator: str = SUMMARY_BULLET_SEPARATOR,
@@ -6496,7 +6496,7 @@ def _summary_only_run(
     and no file has an added line for a toggle or a pin to match), so this
     degrades to exactly the prior empty-diff behaviour: ``Approved``, no
     findings, no banner. ``confidence_floor``, ``max_errors``,
-    ``max_warning_findings`` and ``max_outofscope_findings`` are that
+    ``max_warning_findings`` and ``max_minor_findings`` are that
     gate's knobs, threaded from :func:`orchestrate_review`. No grouping
     pass runs here: there is no chunk finding to group.
 
@@ -6528,7 +6528,7 @@ def _summary_only_run(
         findings = apply_quality_gate(
             findings, confidence_floor=confidence_floor, max_errors=max_errors,
             max_warning_findings=max_warning_findings,
-            max_outofscope_findings=max_outofscope_findings,
+            max_minor_findings=max_minor_findings,
         )
     findings = stamp_diff_lines(findings, files or [])
     findings_active = sorted(active(findings), key=finding_sort_key)

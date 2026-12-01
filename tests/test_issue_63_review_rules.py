@@ -68,7 +68,7 @@ SKILL = (
     "severity:\n"
     "  blocker: error   # a merge blocker\n"
     '  "Must  Fix": warning\n'
-    "  nit: outofscope\n"
+    "  nit: minor\n"
     "---\n"
     "# Team rules\n"
     "\n"
@@ -81,10 +81,10 @@ BODY = (
     f"- blocker: any network call without an explicit timeout ({CANARY}).\n"
     "- nit: a TODO without a ticket id."
 )
-MAP = {"blocker": "error", "must fix": "warning", "nit": "outofscope"}
+MAP = {"blocker": "error", "must fix": "warning", "nit": "minor"}
 MAP_PARAGRAPH = (
     "Team severity words map onto that vocabulary: `blocker` → `error`; "
-    "`must fix` → `warning`; `nit` → `outofscope`. Classify a problem by the "
+    "`must fix` → `warning`; `nit` → `minor`. Classify a problem by the "
     "team's definition, then write the mapped word in `severity`."
 )
 WORKER_PHRASE = "Check this chunk against them as well."
@@ -314,14 +314,14 @@ ACCEPTS = [
     ("no front matter", "# Rules\n- be nice\n", {}, (), "# Rules\n- be nice\n", False),
     (
         "flat severity block",
-        "---\nseverity:\n  blocker: error\n  major: warning\n  nit: outofscope\n---\n# Body\n",
-        {"blocker": "error", "major": "warning", "nit": "outofscope"}, (), "# Body\n", False,
+        "---\nseverity:\n  blocker: error\n  major: warning\n  nit: minor\n---\n# Body\n",
+        {"blocker": "error", "major": "warning", "nit": "minor"}, (), "# Body\n", False,
     ),
     (
         "skill front matter with a block scalar",
         "---\nname: code-review\ndescription: |\n  Review: carefully\n  blocker: stuff\n"
-        "severity:\n  Must Fix: error   # comment\n  'nit': \"outofscope\"\n---\nbody",
-        {"must fix": "error", "nit": "outofscope"}, ("name", "description"), "body", False,
+        "severity:\n  Must Fix: error   # comment\n  'nit': \"minor\"\n---\nbody",
+        {"must fix": "error", "nit": "minor"}, ("name", "description"), "body", False,
     ),
     (
         "an unclosed fence is all body",
@@ -358,22 +358,22 @@ ACCEPTS = [
     ("a fence closed at once", "---\n---\nbody", {}, (), "body", False),
     (
         "a rule after the front matter stays in the body",
-        "---\nseverity:\n  nit: outofscope\n---\n# T\n---\nmore",
-        {"nit": "outofscope"}, (), "# T\n---\nmore", False,
+        "---\nseverity:\n  nit: minor\n---\n# T\n---\nmore",
+        {"nit": "minor"}, (), "# T\n---\nmore", False,
     ),
     (
         "the key is case-insensitive",
-        "---\nSeverity:\n  nit: outofscope\n---\nb",
-        {"nit": "outofscope"}, (), "b", False,
+        "---\nSeverity:\n  nit: minor\n---\nb",
+        {"nit": "minor"}, (), "b", False,
     ),
 ]
 
 REJECTS = [
     ("an unknown tier", "---\nseverity:\n  blocker: critical\n---\n", 3,
-     "unknown severity 'critical' for 'blocker'; expected one of error, outofscope, warning"),
+     "unknown severity 'critical' for 'blocker'; expected one of error, minor, warning"),
     ("the reserved tier", "---\nseverity:\n  contract: spec\n---\n", 3,
      "'spec' is reserved for spec-grounded findings (PRXREF_SPEC_SOURCES / --spec); "
-     "map team words to error, warning, or outofscope"),
+     "map team words to error, warning, or minor"),
     ("a remap of prxref's own word", "---\nseverity:\n  warning: error\n---\n", 3,
      "cannot remap prxref's own severity 'warning'"),
     ("an inline flow value", "---\nseverity: {blocker: error}\n---\n", 2,
@@ -417,15 +417,15 @@ class TestFrontMatter:
         assert str(exc.value) == f"--rules-file: team/rules.md:{lineno}: {problem}"
 
     def test_error_message_carries_path_and_line_number_through_the_loader(self, tmp_path):
-        path = _write(tmp_path, SKILL.replace("  nit: outofscope\n", "  nit: outofscop\n"))
+        path = _write(tmp_path, SKILL.replace("  nit: minor\n", "  nit: outofscop\n"))
         assert _config_error(path, source="PRXREF_REVIEW_RULES") == (
             f"PRXREF_REVIEW_RULES: {path}:9: unknown severity 'outofscop' for 'nit'; "
-            "expected one of error, outofscope, warning"
+            "expected one of error, minor, warning"
         )
 
     def test_the_mappable_tiers_are_prxrefs_own_minus_spec(self):
         assert RESERVED_SEVERITIES == frozenset({"spec"})
-        assert MAPPABLE_SEVERITIES == SEVERITIES - {"spec"} == {"error", "warning", "outofscope"}
+        assert MAPPABLE_SEVERITIES == SEVERITIES - {"spec"} == {"error", "warning", "minor"}
 
     def test_front_matter_is_removed_from_the_injected_text(self, tmp_path):
         rules = _load(tmp_path)
@@ -454,8 +454,8 @@ class TestPromptBlock:
         assert sweep.split("\n\n")[2:] == worker.split("\n\n")[2:]
 
     def test_severity_paragraph_lists_entries_in_file_order(self, tmp_path):
-        rules = _load(tmp_path, "---\nseverity:\n  nit: outofscope\n  blocker: error\n---\nbody")
-        assert "`nit` → `outofscope`; `blocker` → `error`." in rules.prompt_block("worker")
+        rules = _load(tmp_path, "---\nseverity:\n  nit: minor\n  blocker: error\n---\nbody")
+        assert "`nit` → `minor`; `blocker` → `error`." in rules.prompt_block("worker")
 
     def test_severity_paragraph_absent_without_a_map(self, tmp_path):
         block = _load(tmp_path, BODY).prompt_block("worker")
@@ -682,7 +682,7 @@ class TestApplySeverityMap:
     def test_it_matches_case_and_whitespace_insensitively(self):
         findings = [self._finding(s) for s in ("Blocker", "  must   FIX ", "nit", "NIT\t")]
         out = apply_severity_map(findings, MAP)
-        assert [f.severity for f in out] == ["error", "warning", "outofscope", "outofscope"]
+        assert [f.severity for f in out] == ["error", "warning", "minor", "minor"]
 
     def test_a_rewrite_is_a_copy_that_keeps_every_other_field(self):
         original = self._finding("blocker", scope=SCOPE_OUT)
@@ -698,13 +698,13 @@ class TestApplySeverityMap:
             self._finding("Error"),
             self._finding(None),
         ]
-        out = apply_severity_map(findings, {**MAP, "warning": "error", "error": "outofscope"})
+        out = apply_severity_map(findings, {**MAP, "warning": "error", "error": "minor"})
         assert all(a is b for a, b in zip(out, findings, strict=True))
 
     def test_length_and_order_are_kept_and_nothing_is_dropped(self):
         findings = [self._finding(s) for s in ("nit", "warning", "blocker", "major", "error")]
         out = apply_severity_map(findings, MAP)
-        assert [f.severity for f in out] == ["outofscope", "warning", "error", "major", "error"]
+        assert [f.severity for f in out] == ["minor", "warning", "error", "major", "error"]
         assert [f.title for f in out] == [f.title for f in findings]
         assert all(f.drop_reason is None for f in out)
 
@@ -814,7 +814,7 @@ class TestCli:
         assert _review("--rules-file", path) == 2
         assert capsys.readouterr().err == (
             f"configuration error: --rules-file: {path}:3: unknown severity 'eror' for 'blocker'; "
-            "expected one of error, outofscope, warning\n"
+            "expected one of error, minor, warning\n"
         )
         assert rig.llm.calls == []
 

@@ -47,7 +47,7 @@ REF = PRRef(forge="github", host="github.com", owner="acme", repo="widget", numb
 JAVA_RULE = "- blocker: a public method that returns null instead of an Optional."
 HELM_RULE = "- blocker: a container without resource limits."
 ALWAYS_RULE = "- blocker: any network call without an explicit timeout."
-JAVA_FILE = f'---\napplies_to: ["**/*.java", "!**/src/test/**"]\nseverity:\n  nit: outofscope\n---\n{JAVA_RULE}\n'
+JAVA_FILE = f'---\napplies_to: ["**/*.java", "!**/src/test/**"]\nseverity:\n  nit: minor\n---\n{JAVA_RULE}\n'
 HELM_FILE = f'---\napplies_to:\n  - "helm/**"\n---\n{HELM_RULE}\n'
 ALWAYS_FILE = f"---\nseverity:\n  blocker: error\n---\n{ALWAYS_RULE}\n"
 CONFLICT_FILE = "---\nseverity:\n  blocker: warning\n---\n- blocker: a missing changelog entry.\n"
@@ -147,7 +147,7 @@ class TestTheFlag:
         assert scoped.entries == (scoped_dir,)
         assert _paths(scoped) == ["scoped/helm.md", "scoped/java.md"]
         assert scoped.files[1].applies_to == ("**/*.java", "!**/src/test/**")
-        assert scoped.severity_map == {"nit": "outofscope"}
+        assert scoped.severity_map == {"nit": "minor"}
 
     def test_the_flag_is_repeatable_in_the_order_given(self, runtime, work):
         _write(work, "b.md", HELM_FILE)
@@ -448,7 +448,7 @@ class TestThroughTheRealOrchestrator:
         helm = next(system for system, user in chunks if "+++ b/helm/Chart.yaml" in user)
         assert ALWAYS_RULE in java and JAVA_RULE in java and HELM_RULE not in java
         assert ALWAYS_RULE in helm and HELM_RULE in helm and JAVA_RULE not in helm
-        assert "`nit`" in helm and "`outofscope`" in helm
+        assert "`nit`" in helm and "`minor`" in helm
         assert sweep[0].index(HELM_RULE) < sweep[0].index(JAVA_RULE)
 
         record = json.loads(capsys.readouterr().out)["scoped_rules"]

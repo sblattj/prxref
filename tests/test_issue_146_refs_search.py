@@ -107,14 +107,14 @@ class TestRepoWideSearch:
     def test_control_without_repo_dir_the_forge_path_still_lowers(self, tmp_path):
         forge = BranchForge(diff=route_diff(API), files={API: (True, "import web\n")})
         f = only(run(forge))
-        assert f.severity == "outofscope"
+        assert f.severity == "minor"
         assert f.body.endswith(NOTE_B)
 
     def test_a_never_shipped_route_is_lowered_naming_the_refs(self, tmp_path):
         root = make_repo(tmp_path, [{API: "import web\n"}], tag_after=0)
         forge = BranchForge(diff=route_diff(API), files={API: (True, "import web\n")})
         f = only(run(forge, repo_dir=RepoDir(root)))
-        assert f.severity == "outofscope"
+        assert f.severity == "minor"
         assert "Checked against main and v1.0.0 (whole tree)" in f.body
         assert "cannot tell" not in f.body
 
@@ -141,8 +141,8 @@ class TestBuildFileDuplicate:
         )
         res = run_two(forge, {API: [raw()], BUILD: [build_raw()]})
         sev = {f.file: f.severity for f in res["findings_active"]}
-        assert sev.get(BUILD, "outofscope") == "outofscope"
-        assert sev.get(API, "outofscope") == "outofscope"
+        assert sev.get(BUILD, "minor") == "minor"
+        assert sev.get(API, "minor") == "minor"
         assert (API, "main") in forge.reads
 
     def test_control_the_build_file_duplicate_stays_when_the_route_ships(self):
@@ -187,7 +187,7 @@ class TestGenericTokens:
         body = "`/v1/widgets` and `widgets_handler` were removed; keep it or version it."
         forge = BranchForge(diff=diff, files={API: (False, None)})
         f = only(run(forge, [raw(body=body, line=2)], repo_dir=RepoDir(root)))
-        assert f.severity == "outofscope"
+        assert f.severity == "minor"
         assert "(whole tree)" in f.body
 
 
@@ -248,5 +248,5 @@ class TestOwnFileAbsentOtherFileShips:
         )
         res = run_two(forge, {BUILD: [build_raw()]})
         (f,) = [x for x in res["findings_active"] if x.file == BUILD]
-        assert f.severity == "outofscope"
+        assert f.severity == "minor"
         assert "this file is not there" in f.body

@@ -528,10 +528,10 @@ class TestCliWiring:
 # ---------------------------------------------------------------------------
 
 RULES_GOLDEN = {
-    "rules": "aa5e250cbeb54110fa9cc6ad0854172da43d6b6dcec7076ad398ebc15bd7a90f",
-    "scoped": "8bf9f8b9709aad5c70b4db8937e0eec853db11e927c6ad18a464d093170bf002",
-    "rules_grouping": "8862e61e6f5bb41dc0a460c6a79999a55ccebda002d13dbf9064889499d66e38",
-    "rules_summary_only": "356a9e6c3d91d4ddb6f728c55589c431d39cf0a217de0e6822a8a84770036196",
+    "rules": "e13023e14c7aeb91dda41a3108fdd7bfca62606c1205c6d4fde91cf7a9a832d5",
+    "scoped": "42bf0647d5852c45205dcbd4e0aebaf0179dec7ed396421b98547a6a121def32",
+    "rules_grouping": "05a82c851ef082720a50b68f3747e19d0326729514c3507545bece60c066162f",
+    "rules_summary_only": "e90bef6d0f931ad28e9d9b1d12006ff402b07069df0edf95e246f084de7994a6",
 }
 
 FIELDS = ("file", "line", "severity", "confidence", "title", "body", "drop_reason", "scope", "rule", "locations")

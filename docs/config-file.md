@@ -202,7 +202,7 @@ its `PRXREF_` name.
 | `confidence_floor` | number | Findings below this confidence are dropped ([more](env-vars.md#llm--pipeline)). |
 | `max_error_findings` | integer | Cap on error-severity findings ([more](env-vars.md#llm--pipeline)). |
 | `max_warning_findings` | integer | Cap on warning-severity findings ([more](env-vars.md#llm--pipeline)). |
-| `max_outofscope_findings` | integer | Cap on `outofscope`-severity findings ([more](env-vars.md#llm--pipeline)). |
+| `max_minor_findings` | integer | Cap on `minor`-severity findings ([more](env-vars.md#llm--pipeline)). The pre-0.46.0 name `max_outofscope_findings` is still read, with a deprecation WARNING; setting both is an error. |
 | `dedup_similarity` | number | Title similarity at which two findings on one line are merged ([more](env-vars.md#llm--pipeline)). |
 | `dedup_code_overlap` | boolean | Drop a sweep finding that restates a chunk finding on its line in other words; on by default ([more](env-vars.md#llm--pipeline)). |
 | `max_chunks` | integer | Most diff chunks reviewed per PR ([more](env-vars.md#llm--pipeline)). |

@@ -13,6 +13,8 @@
 >   `prxref eval run|score|compare`. Their reference is
 >   [docs/evals.md](evals.md), and **As built (0.15.0)** notes in §7 say
 >   where they differ from the design.
+> - `outofscope` in this document is the lowest severity tier, renamed
+>   `minor` in 0.46.0 (#221).
 > - 🟦 in this document is the pre-0.14 `outofscope` glyph. `outofscope` now
 >   renders ⬜, and 🟦 marks a finding outside the ticket's scope. The glyphs
 >   live in one table, `prxref.markers`.

@@ -41,7 +41,7 @@ file is one added line per review. The keys are always written in this order:
 | `pr` | The PR number (`0` for a `--diff-file` run without `--pr-url`). |
 | `head_sha` | The PR head the run reviewed (empty when the forge gave none). |
 | `verdict` | The run's verdict, such as `Approved` or `Request-Changes`. |
-| `findings` | Active findings by severity. `error`, `warning`, `spec` and `outofscope` are always present. |
+| `findings` | Active findings by severity. `error`, `warning`, `spec` and `minor` are always present. |
 | `findings_total` | The number of active findings. This is the number the trend and the gate use. |
 | `dropped` | Findings the quality passes dropped, by pass name, sorted by name. The names are the `gate` label of `prxref_findings_dropped_total` in [metrics.md](metrics.md); `other` collects the rest. |
 | `dropped_total` | The number of dropped findings. |
@@ -50,7 +50,7 @@ file is one added line per review. The keys are always written in this order:
 An example line:
 
 ```json
-{"timestamp":"2026-11-26T09:30:00Z","pr":412,"head_sha":"3f1c9a7e5b2d4c6a8e0f1b3d5c7e9a1b3d5f7a9c","verdict":"Request-Changes","findings":{"error":1,"warning":2,"spec":0,"outofscope":0},"findings_total":3,"dropped":{"apply_hedge_gate":1,"apply_quality_gate":2},"dropped_total":3,"prxref_version":"0.44.0"}
+{"timestamp":"2026-11-26T09:30:00Z","pr":412,"head_sha":"3f1c9a7e5b2d4c6a8e0f1b3d5c7e9a1b3d5f7a9c","verdict":"Request-Changes","findings":{"error":1,"warning":2,"spec":0,"minor":0},"findings_total":3,"dropped":{"apply_hedge_gate":1,"apply_quality_gate":2},"dropped_total":3,"prxref_version":"0.44.0"}
 ```
 
 ### Which runs are recorded

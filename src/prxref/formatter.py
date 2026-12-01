@@ -19,7 +19,7 @@ except ImportError:  # reviewer's load_prompt unavailable; inline default applie
 
 
 _SEVERITY_ORDER: dict[str, int] = {
-    "error": 0, "warning": 1, "spec": 2, "outofscope": 3,
+    "error": 0, "warning": 1, "spec": 2, "minor": 3,
 }
 
 _DEFAULT_SUMMARY_TEMPLATE = (
@@ -27,7 +27,7 @@ _DEFAULT_SUMMARY_TEMPLATE = (
     "**Findings:** {error_marker} {error_count} error · "
     "{warning_marker} {warning_count} warning · "
     "{spec_marker} {spec_count} spec · "
-    "{outofscope_marker} {outofscope_count} outofscope\n"
+    "{minor_marker} {minor_count} minor\n"
     "{spec_note}\n"
     "{active_count} active of {total_count} raw\n\n"
     "{findings_table}\n"
@@ -40,11 +40,11 @@ _DEFAULT_SUMMARY_TEMPLATE = (
 
 
 def _norm_severity(severity: str) -> str:
-    """Normalize a severity for lookup; unknown values read as ``outofscope``."""
+    """Normalize a severity for lookup; unknown values read as ``minor``."""
     norm = (severity or "").strip().lower()
     if norm in SEVERITY_MARKERS:
         return norm
-    return "outofscope"
+    return "minor"
 
 
 def _fmt_seconds(elapsed_ms: int) -> str:
@@ -126,12 +126,12 @@ def _load_summary_template() -> str:
 
     Placeholder contract for the template owner: ``verdict_banner``,
     ``error_count``, ``warning_count``, ``spec_count``, ``spec_note``,
-    ``outofscope_count``, ``active_count``, ``total_count``,
+    ``minor_count``, ``active_count``, ``total_count``,
     ``findings_table``, ``dropped_section``, ``chunk_count``,
     ``input_tokens``, ``output_tokens``, ``elapsed_s``, ``model``,
     ``attribution``, and the five marker slots of
     :data:`markers.MARKER_SLOTS` (``error_marker``, ``warning_marker``,
-    ``spec_marker``, ``outofscope_marker``, ``out_of_ticket_marker``), filled
+    ``spec_marker``, ``minor_marker``, ``out_of_ticket_marker``), filled
     from the effective glyph table.
     """
     if _reviewer_load_prompt is not None:
@@ -243,8 +243,8 @@ def format_summary(
         "spec_count": sum(
             1 for f in findings_active if _norm_severity(f.severity) == "spec"
         ),
-        "outofscope_count": sum(
-            1 for f in findings_active if _norm_severity(f.severity) == "outofscope"
+        "minor_count": sum(
+            1 for f in findings_active if _norm_severity(f.severity) == "minor"
         ),
         "spec_note": "",
         "active_count": len(findings_active),
@@ -261,6 +261,10 @@ def format_summary(
         ),
         **marker_slots(),
     }
+    # Pre-#221 names of the minor tier's slots, for an on-disk template that
+    # still uses them.
+    values["outofscope_count"] = values["minor_count"]
+    values["outofscope_marker"] = values["minor_marker"]
     try:
         return _load_summary_template().format(**values)
     except (KeyError, IndexError, ValueError):

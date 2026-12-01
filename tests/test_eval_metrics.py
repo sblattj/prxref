@@ -273,13 +273,17 @@ class TestMatchCase:
 
 
 class TestAgreementSeverity:
-    def test_human_minor_reads_as_warning(self):
-        assert agreement_severity("minor") == "warning"
-        assert agreement_severity(" Minor ") == "warning"
+    def test_minor_compares_as_itself_since_221(self):
+        assert agreement_severity("minor") == "minor"
+        assert agreement_severity(" Minor ") == "minor"
+
+    def test_the_pre_221_outofscope_reads_as_minor(self):
+        assert agreement_severity("outofscope") == "minor"
+        assert agreement_severity("OutOfScope") == "minor"
 
     def test_other_severities_are_lowercased_only(self):
         assert agreement_severity("Error") == "error"
-        assert agreement_severity("outofscope") == "outofscope"
+        assert agreement_severity("minor") == "minor"
         assert agreement_severity(None) == ""
 
 
@@ -351,9 +355,9 @@ class TestRecall:
 
 
 class TestSeverityAgreement:
-    def test_human_minor_agrees_with_warning_only_for_agreement(self):
+    def test_human_minor_agrees_with_ai_minor_not_warning(self):
         expected = [Human("H1", severity="minor"), Human("H2", severity="minor"), Human("H3", severity="error")]
-        ai = [_ai(10, severity="warning"), _ai(11, severity="outofscope"), _ai(12, severity="error")]
+        ai = [_ai(10, severity="warning"), _ai(11, severity="minor"), _ai(12, severity="error")]
         grades = [_grade("H1", FULL, 0), _grade("H2", FULL, 1), _grade("H3", PARTIAL, 2)]
         result = score_cases([_case(expected=expected, ai=ai, grades=grades)])
         agreement = result["metrics"]["severity_agreement"]
@@ -361,9 +365,9 @@ class TestSeverityAgreement:
             "compared": 3,
             "agreed": 2,
             "rate": 2 / 3,
-            "confusion": {"error": {"error": 1}, "warning": {"outofscope": 1, "warning": 1}},
+            "confusion": {"error": {"error": 1}, "minor": {"minor": 1, "warning": 1}},
         }
-        assert [entry["severity_agrees"] for entry in result["cases"][0]["findings"]] == [True, False, True]
+        assert [entry["severity_agrees"] for entry in result["cases"][0]["findings"]] == [False, True, True]
         assert list(result["metrics"]["recall_by_severity"]) == ["error", "minor"]
         assert result["cases"][0]["findings"][0]["severity"] == "minor"
 
@@ -454,7 +458,7 @@ class TestOutputShape:
         late = _case(
             "case-b",
             [Human("H2", severity="minor", must_match="race"), Human("H1", must_match="lock")],
-            [_ai(10, "a race here", severity="warning"), _ai(40, "noise")],
+            [_ai(10, "a race here", severity="minor"), _ai(40, "noise")],
             record={"verdict": "Comment", "chunks_failed": 0, "elapsed_ms": 900, "cost_usd": 0.1},
         )
         late = _case(
@@ -480,7 +484,7 @@ class TestOutputShape:
         assert (credited["grade"], credited["ai_ref"], credited["ai_line"], credited["method"]) == (
             FULL, 0, 10, MATCH_METHOD,
         )
-        assert (credited["ai_severity"], credited["severity_agrees"]) == ("warning", True)
+        assert (credited["ai_severity"], credited["severity_agrees"]) == ("minor", True)
 
     def test_the_result_survives_strict_json(self):
         result = self._result()

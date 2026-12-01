@@ -86,7 +86,7 @@ _SCOPE_BLOCK = "\n\n".join((
         f'- "{SCOPE_UNKNOWN}": the ticket and the diff do not let you tell.',
     )),
     '"scope" never changes "severity" or "confidence". It is unrelated to the '
-    '"outofscope" severity, which only means minor.',
+    '"minor" severity, which only means a nit.',
     "Do not report an acceptance criterion as unmet merely because the code in "
     "front of you does not show it; other parts of the PR may. Report only a "
     "visible contradiction.",

@@ -113,43 +113,43 @@ CONTEXTS = {
 # "## Matching rules" and "## Style"; every USER and sweep hash is unchanged.
 BASE_GOLDEN = {
     "worker/off": (
-        "5d1a72048893c9451c42b7ada1f7ee842d411d83bb9d139cf170eb2c6622352c",
+        "ffcb6ce22c3f222dbffddcbe5ab1bd7b8f11fd0a43d68a43aa55b26447011fb4",
         "4efbc87d908fc50b2ea9adb6dbc43b58e144a8c99734cef5790e425851b2f0f4",
     ),
     "sweep/off": (
-        "ec7435bba98d67f8f8e5b000bbd0d58a313f0a4158d1226533fc3ba79abff253",
+        "5b05d395f6296d3241b8ebd3909bb79d35d7285f102fec7f3cb7a6a2ba9f297e",
         "577820a0c654d7ac50edab15990cf9d527c83317ad90aa16a6ded0f4dc8aa80f",
     ),
     "worker/scope": (
-        "3f2ab37f2141b82e49d382d8ac93c01b993738fcc6716bdcfa5f61c9acdbe6e9",
+        "45f28fe47c2e2faf5337db205cb7b675fd19f0c1e47a075b2a71f212f5e47b82",
         "5a6936e0eb45ca13d15ab7e70f7eb5879cc63ac3113f635b3294268f9c91e85f",
     ),
     "sweep/scope": (
-        "04dbec28b4116ee5cc67c3c8fcf8e2594caa13b0db297f68bb5daf1dc514e6aa",
+        "411e80558374a75fc6246b1a1124e1b3c0ca212ae444864c29ee8b5d64fe3681",
         "971380d4218e5aaebd8afd76787b1e57ba08697d910d30547dd7ac219fb70103",
     ),
     "worker/full": (
-        "652999c815ef9914471e9ce5aad570ae94506eca332bd580ce3c04cbaa615c64",
+        "1d74bfc9b0098f0cf80cadf44433c85725ca77474ab83013708e41c767ab3444",
         "118d48be8eeac397b8246b5c6bfc3afb1478100f678c2a540648e41a37f4b715",
     ),
     "sweep/full": (
-        "296fb3b798fdb1de8b1027e29ae1a5cfdcb8d9805ac13e746b0b8ba1c987f046",
+        "bcfaf42ae5d7cf7490a5941f61b3a14175d63c8149669c8ffdfcd3be0334c859",
         "3dcf3ce2490de05559933421db5beb8ab046a884f1d38d7470cf06921874732a",
     ),
     "worker/override": (
-        "4dafeecfcc12efd0f108729723414724305e1fdefbca428f005f7b47bc32d21c",
+        "ebe45ace70dabce34ba7c76ef9c56a1a35eff66c3c0c58bfd83352a0c077f1af",
         "5a6936e0eb45ca13d15ab7e70f7eb5879cc63ac3113f635b3294268f9c91e85f",
     ),
     "sweep/override": (
-        "4ef7872636c671d53292a0009cf7dc88cfc7fbc4eb3a2988a62dc50a0f77aaf1",
+        "950ab34c69581d8bebd77000d30a1794c7af33734dc3adc3fdf112fcffcb4527",
         "971380d4218e5aaebd8afd76787b1e57ba08697d910d30547dd7ac219fb70103",
     ),
     "orchestrator/0": (
-        "ec7435bba98d67f8f8e5b000bbd0d58a313f0a4158d1226533fc3ba79abff253",
+        "5b05d395f6296d3241b8ebd3909bb79d35d7285f102fec7f3cb7a6a2ba9f297e",
         "69f464cf7517584bb8630547fde874febcff84f0498e95d7292a175952383c43",
     ),
     "orchestrator/1": (
-        "5d1a72048893c9451c42b7ada1f7ee842d411d83bb9d139cf170eb2c6622352c",
+        "ffcb6ce22c3f222dbffddcbe5ab1bd7b8f11fd0a43d68a43aa55b26447011fb4",
         "0113e78e0815af17dbbc6f2e642bfacc237f9464ead72197801a6c23799b2239",
     ),
 }

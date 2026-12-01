@@ -1095,7 +1095,7 @@ class TestFailOnExitPolicy:
         self, fake_runtime, monkeypatch, capsys
     ):
         monkeypatch.setenv("PRXREF_FAIL_ON", "error")
-        self._install_result(fake_runtime, ["error", "outofscope"])
+        self._install_result(fake_runtime, ["error", "minor"])
         code = self._review()
         assert code == 1
         out, err = capsys.readouterr()
@@ -1107,7 +1107,7 @@ class TestFailOnExitPolicy:
         self, fake_runtime, monkeypatch
     ):
         monkeypatch.setenv("PRXREF_FAIL_ON", "error")
-        self._install_result(fake_runtime, ["warning", "outofscope"])
+        self._install_result(fake_runtime, ["warning", "minor"])
         assert self._review() == 0
 
     def test_error_policy_matches_severity_exactly(

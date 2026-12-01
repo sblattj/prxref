@@ -37,11 +37,13 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from typing import Any, Protocol
 
+from prxref.triage import LEGACY_MINOR_SEVERITY, SEVERITY_MINOR
+
 logger = logging.getLogger(__name__)
 
 LOOPBACK = "127.0.0.1"
 MAX_RUNS = 50
-SEVERITIES = ("error", "warning", "spec", "outofscope")
+SEVERITIES = ("error", "warning", "spec", "minor")
 ROW_KEYS = (
     "finished_at", "repo", "pr_number", "pr_url", "head_sha", "verdict",
     "findings", "cost_usd", "cost_estimated", "input_tokens", "output_tokens",
@@ -80,7 +82,9 @@ def _millis(value: object) -> int | None:
 
 
 def _severity_of(finding: object) -> object:
-    return finding.get("severity") if isinstance(finding, Mapping) else getattr(finding, "severity", None)
+    raw = finding.get("severity") if isinstance(finding, Mapping) else getattr(finding, "severity", None)
+    # A result.json from before #221 spells the minor tier "outofscope".
+    return SEVERITY_MINOR if raw == LEGACY_MINOR_SEVERITY else raw
 
 
 def _finding_counts(record: Mapping[str, Any]) -> dict[str, int]:

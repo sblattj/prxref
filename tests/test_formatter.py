@@ -71,7 +71,7 @@ class TestFormatInlineComment:
     def test_warning_and_note_markers(self):
         assert format_inline_comment(_f(severity="warning"), "a").startswith("🟧 **")
         assert format_inline_comment(_f(severity="spec"), "a").startswith("🔍 **")
-        assert format_inline_comment(_f(severity="outofscope"), "a").startswith("⬜ **")
+        assert format_inline_comment(_f(severity="minor"), "a").startswith("⬜ **")
 
     def test_unknown_severity_defaults_to_note(self):
         assert format_inline_comment(_f(severity=""), "a").startswith("⬜ **")
@@ -98,12 +98,12 @@ class TestFormatSummaryCounts:
             findings_active=[
                 _f(severity="error", file="a.py"),
                 _f(severity="error", file="b.py"),
-                _f(severity="outofscope"),
+                _f(severity="minor"),
             ]
         )
         assert "🟥 2 error" in text
         assert "🟧 0 warning" in text
-        assert "⬜ 1 outofscope" in text
+        assert "⬜ 1 minor" in text
 
     def test_active_of_total_counts(self):
         assert "1 active of 2 raw" in _summary()
@@ -115,7 +115,7 @@ class TestFormatSummaryCounts:
             findings_dropped=[],
         )
         assert "✅ Approved" in text
-        assert "🟥 0 error · 🟧 0 warning · 🔍 0 spec · ⬜ 0 outofscope" in text
+        assert "🟥 0 error · 🟧 0 warning · 🔍 0 spec · ⬜ 0 minor" in text
         assert "0 active of 0 raw" in text
         assert "No findings survived the quality passes." in text
 
@@ -133,7 +133,7 @@ class TestFormatSummaryTables:
     def test_table_rows_sorted_error_first(self):
         text = _summary(
             findings_active=[
-                _f(severity="outofscope", file="z.py", line=1),
+                _f(severity="minor", file="z.py", line=1),
                 _f(severity="error", file="z.py", line=2, title="Boom"),
             ]
         )
@@ -142,10 +142,10 @@ class TestFormatSummaryTables:
         assert text.index("z.py:2") < text.index("z.py:1")
         assert "| 🟥 | z.py:2 | Boom |" in text
 
-    def test_spec_rows_order_between_warning_and_outofscope(self):
+    def test_spec_rows_order_between_warning_and_minor(self):
         text = _summary(
             findings_active=[
-                _f(severity="outofscope", file="z.py", line=1),
+                _f(severity="minor", file="z.py", line=1),
                 _f(severity="spec", file="z.py", line=2, title="Spec breach"),
                 _f(severity="warning", file="z.py", line=3),
             ]
@@ -257,7 +257,7 @@ class TestScopeMarkers:
             findings_active=[
                 _f(severity="error", file="z.py", line=2, title="Boom", scope=SCOPE_OUT),
                 _f(severity="spec", file="z.py", line=3, title="Breach", scope=SCOPE_IN),
-                _f(severity="outofscope", file="z.py", line=4, title="Nit"),
+                _f(severity="minor", file="z.py", line=4, title="Nit"),
             ]
         )
         assert "| 🟦 🟥 | z.py:2 | Boom |" in text
@@ -279,7 +279,7 @@ class TestScopeMarkers:
         def scoped(s):
             return [
                 _f(severity=sev, line=n, scope=s)
-                for n, sev in enumerate(["error", "warning", "spec", "outofscope", "x"], 1)
+                for n, sev in enumerate(["error", "warning", "spec", "minor", "x"], 1)
             ]
 
         assert _summary(findings_active=scoped(scope)) == _summary(

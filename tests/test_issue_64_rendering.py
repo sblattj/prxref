@@ -75,7 +75,7 @@ SEVERITY_ROWS = [
     ("error", "🟥"),
     ("warning", "🟧"),
     ("spec", "🔍"),
-    ("outofscope", "⬜"),
+    ("minor", "⬜"),
     ("blocker", "⬜"),
 ]
 STATES = ("NONE", "EMPTY", "NO_AC", "AC")
@@ -98,7 +98,7 @@ def _render(findings, **kwargs) -> str:
 
 def _findings_block(rendered: str) -> str:
     """The ``{findings}`` value inside a summary rendered with empty notes."""
-    after_counts = rendered.split(" outofscope\n", 1)[1]
+    after_counts = rendered.split(" minor\n", 1)[1]
     after_notes = after_counts.split("\n", 1)[1]
     return re.split(r"\n\n(?:---\n\n)?Reviewed by prxref", after_notes, maxsplit=1)[0]
 
@@ -168,7 +168,7 @@ class TestSummaryFindingsList:
     def test_the_flat_list_golden_when_nothing_is_out(self, template):
         findings = [
             _finding(3, severity="error", scope=SCOPE_IN, title="Null deref"),
-            _finding(0, severity="outofscope", file="b.py", title="Nit"),
+            _finding(0, severity="minor", file="b.py", title="Nit"),
         ]
         assert _findings_block(_render(findings)) == (
             "- 🟥 `a.py:3` — Null deref\n"
@@ -187,7 +187,7 @@ class TestSummaryFindingsList:
         findings = [
             _finding(1, severity="error", scope=SCOPE_IN, title="A"),
             _finding(2, severity="warning", scope=SCOPE_OUT, title="B"),
-            _finding(3, severity="outofscope", title="C"),
+            _finding(3, severity="minor", title="C"),
             _finding(4, severity="spec", scope=SCOPE_OUT, title="D"),
         ]
         assert _findings_block(_render(findings)) == (
@@ -216,9 +216,9 @@ class TestSummaryFindingsList:
         rendered = _render([
             _finding(1, severity="error", scope=SCOPE_OUT),
             _finding(2, severity="error"),
-            _finding(3, severity="outofscope", scope=SCOPE_OUT),
+            _finding(3, severity="minor", scope=SCOPE_OUT),
         ])
-        assert "🟥 2 error · 🟧 0 warning · 🔍 0 spec · ⬜ 1 outofscope\n" in rendered
+        assert "🟥 2 error · 🟧 0 warning · 🔍 0 spec · ⬜ 1 minor\n" in rendered
 
     def test_inline_accounting_follows_the_group(self):
         rendered = _render(
@@ -265,10 +265,10 @@ class TestMarkersAgreeAcrossSurfaces:
         assert format_inline_comment(f, "a").startswith("🟦 🔍 **[OUTSIDE TICKET] Header sent**")
         assert _fmt_finding_line(f).endswith("(confidence 0.90) [scope: out]")
 
-    @pytest.mark.parametrize("severity", ["blocker", "", "outofscope"])
+    @pytest.mark.parametrize("severity", ["blocker", "", "minor"])
     def test_fallback_glyph_is_grey_not_blue(self, severity):
         f = _finding(2, severity=severity, title="T")
-        assert SEVERITY_MARKERS["outofscope"] == "⬜"
+        assert SEVERITY_MARKERS["minor"] == "⬜"
         rendered = _render([f])
         assert "- ⬜ `a.py:2` — T" in rendered
         assert inline_header(f).startswith("🤖 ⬜ **[")
@@ -378,7 +378,7 @@ class TestRenderMatrix:
     @pytest.mark.parametrize("state", STATES)
     @pytest.mark.parametrize("scope", SCOPES)
     @pytest.mark.parametrize(("severity", "glyph"), [
-        ("error", "🟥"), ("warning", "🟧"), ("outofscope", "⬜"),
+        ("error", "🟥"), ("warning", "🟧"), ("minor", "⬜"),
     ])
     def test_render_matrix(self, monkeypatch, state, scope, severity, glyph):
         f = Finding(
@@ -440,7 +440,7 @@ class TestFeatureOffIsByteIdentical:
         return [
             Finding("src/app.py", n, sev, 0.9, f"Problem {n}", f"data {n} is wrong", scope=s)
             for (n, sev), s in zip(
-                [(3, "error"), (5, "warning"), (7, "outofscope")], scopes, strict=True,
+                [(3, "error"), (5, "warning"), (7, "minor")], scopes, strict=True,
             )
         ]
 

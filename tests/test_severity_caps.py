@@ -39,8 +39,8 @@ def _mixed() -> list[Finding]:
         _f(file="src/b.py", line=1, severity="warning", confidence=0.9, title="w1"),
         _f(file="src/b.py", line=2, severity="Warning", confidence=0.7, title="w2"),
         _f(file="src/b.py", line=3, severity="warning", confidence=0.4, title="w3"),
-        _f(file="src/c.py", line=1, severity="outofscope", confidence=0.9, title="o1"),
-        _f(file="src/c.py", line=2, severity="outofscope", confidence=0.8, title="o2"),
+        _f(file="src/c.py", line=1, severity="minor", confidence=0.9, title="o1"),
+        _f(file="src/c.py", line=2, severity="minor", confidence=0.8, title="o2"),
         _f(file="src/d.py", line=1, severity="spec", confidence=0.9, title="s1"),
         _f(file="src/d.py", line=2, severity="bogus", confidence=0.9, title="x1"),
         _f(
@@ -53,7 +53,7 @@ def _mixed() -> list[Finding]:
 def _cap_kwargs(severity: str, cap: int | None) -> dict[str, int | None]:
     return {
         "warning": {"max_warning_findings": cap},
-        "outofscope": {"max_outofscope_findings": cap},
+        "minor": {"max_minor_findings": cap},
     }[severity]
 
 
@@ -61,7 +61,7 @@ def _by_title(findings: list[Finding]) -> dict[str, Finding]:
     return {f.title: f for f in findings}
 
 
-CAPPED = ("warning", "outofscope")
+CAPPED = ("warning", "minor")
 
 
 class TestCapsHonoured:
@@ -108,7 +108,7 @@ class TestCapsHonoured:
                 confidence_floor=0.6,
                 max_errors=10,
                 max_warning_findings=1,
-                max_outofscope_findings=2,
+                max_minor_findings=2,
             )
         )
         assert [t for t in ("e1", "e2", "e3") if staged[t].drop_reason] == []
@@ -153,7 +153,7 @@ class TestNoneAndZero:
     @pytest.mark.parametrize("severity", CAPPED)
     def test_none_reads_no_environment_variable(self, severity, monkeypatch):
         monkeypatch.setenv("PRXREF_MAX_WARNING_FINDINGS", "0")
-        monkeypatch.setenv("PRXREF_MAX_OUTOFSCOPE_FINDINGS", "0")
+        monkeypatch.setenv("PRXREF_MAX_MINOR_FINDINGS", "0")
         staged = apply_quality_gate(_tied(severity), confidence_floor=0.6)
         assert len(active(staged)) == 3
 
@@ -170,7 +170,7 @@ class TestNoneAndZero:
         ]
         assert capped and all(f.severity == severity for f in capped)
         other = {f.severity for f in survivors}
-        assert other == {"error", "warning", "outofscope", "spec"} - {severity}
+        assert other == {"error", "warning", "minor", "spec"} - {severity}
 
 
 class TestErrorCapUnchanged:
@@ -181,7 +181,7 @@ class TestErrorCapUnchanged:
                 confidence_floor=0.6,
                 max_errors=1,
                 max_warning_findings=5,
-                max_outofscope_findings=5,
+                max_minor_findings=5,
             )
         )
         assert staged["e1"].drop_reason is None
@@ -192,7 +192,7 @@ class TestErrorCapUnchanged:
         base = apply_quality_gate(_mixed(), confidence_floor=0.6, max_errors=2)
         capped = apply_quality_gate(
             _mixed(), confidence_floor=0.6, max_errors=2,
-            max_warning_findings=0, max_outofscope_findings=0,
+            max_warning_findings=0, max_minor_findings=0,
         )
         errors = [(f.title, f.drop_reason) for f in base if f.severity == "error"]
         assert errors == [
@@ -211,7 +211,7 @@ class TestSpecNeverCapped:
             confidence_floor=0.6,
             max_errors=0,
             max_warning_findings=0,
-            max_outofscope_findings=0,
+            max_minor_findings=0,
         )
         assert len(active(staged)) == 20
 
@@ -219,13 +219,13 @@ class TestSpecNeverCapped:
         findings = [
             _f(file="src/a.py", line=1, severity="spec", confidence=0.99, title="s"),
             _f(file="src/a.py", line=2, severity="warning", confidence=0.7, title="w"),
-            _f(file="src/a.py", line=3, severity="outofscope", confidence=0.7, title="o"),
+            _f(file="src/a.py", line=3, severity="minor", confidence=0.7, title="o"),
         ]
         staged = apply_quality_gate(
             findings,
             confidence_floor=0.6,
             max_warning_findings=1,
-            max_outofscope_findings=1,
+            max_minor_findings=1,
         )
         assert len(active(staged)) == 3
 
@@ -238,12 +238,12 @@ class TestDefaultsAreIdentical:
             confidence_floor=0.6,
             max_errors=2,
             max_warning_findings=None,
-            max_outofscope_findings=None,
+            max_minor_findings=None,
         )
         assert omitted == explicit
         assert repr(omitted) == repr(explicit)
 
-    def test_defaults_leave_every_warning_and_outofscope_active(self):
+    def test_defaults_leave_every_warning_and_minor_active(self):
         staged = _by_title(apply_quality_gate(_mixed(), confidence_floor=0.6))
         for title in ("w1", "w2", "o1", "o2"):
             assert staged[title].drop_reason is None

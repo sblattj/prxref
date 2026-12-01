@@ -5,7 +5,7 @@ default branch. A finding such as "moved URIs need a new API version" assumes
 a released client depends on the old surface; when that surface never existed
 on the default branch, no released client can. With
 ``PRXREF_DEFAULT_BRANCH_CHECK=on`` (the default; ``off`` opts out) the orchestrator checks the surface the
-finding names and lowers the finding to the minor tier (``outofscope``, the
+finding names and lowers the finding to the minor tier (``minor``, the
 tier the severity caps call minor) when it is not there. It never drops a
 finding.
 
@@ -50,11 +50,11 @@ DEFAULT_BRANCH_CHECK_MODES = ("off", "on")
 MAX_PATHS = 20
 """Most distinct files one run reads from the default branch."""
 
-LOWERED_SEVERITY = "outofscope"
+LOWERED_SEVERITY = "minor"
 """The minor tier: a lowered finding takes this severity."""
 
 LOWERABLE_SEVERITIES = frozenset({"error", "warning"})
-"""Only these severities are candidates; ``spec`` and ``outofscope`` are left alone."""
+"""Only these severities are candidates; ``spec`` and ``minor`` are left alone."""
 
 MAX_TAGS = 3
 """Newest tags (by creation date) the git search also checks, as release tags."""
@@ -354,7 +354,7 @@ def apply_default_branch_check(
     (variant B, or D when the tokens came from other files); a token found
     keeps the severity with a "still present" line; anything else (no tokens,
     an unknown read, an exception) leaves it unchanged with no note. Lowering
-    sets ``outofscope`` and appends one line; it never sets ``drop_reason``.
+    sets ``minor`` and appends one line; it never sets ``drop_reason``.
     """
     outcome = CheckOutcome()
     get_default = getattr(forge, "get_default_branch", None)

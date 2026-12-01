@@ -29,7 +29,7 @@ required of every override automatically:
   of :data:`SUMMARY_GROUP_PLACEHOLDERS` (``{error_findings}``,
   ``{error_section}`` ... ``{outside_ticket_section}``); every other summary
   slot may be dropped. Without ``{findings}``, a group (error, warning,
-  spec, outofscope, outside_ticket) with neither of its two slots is logged
+  spec, minor, outside_ticket) with neither of its two slots is logged
   as a WARNING, and at render time its findings are appended under an
   ``Other findings (N)`` heading, so no finding is dropped. Its known slots
   are the packaged template's plus two hand-kept sets, which are filled on
@@ -85,7 +85,7 @@ OPTIONAL_PLACEHOLDERS: frozenset[str] = frozenset({
 })
 SUMMARY_REQUIRED: frozenset[str] = frozenset({"findings"})
 SUMMARY_MARKER_PLACEHOLDERS: frozenset[str] = frozenset(MARKER_SLOTS.values())
-SUMMARY_GROUPS: tuple[str, ...] = ("error", "warning", "spec", "outofscope", "outside_ticket")
+SUMMARY_GROUPS: tuple[str, ...] = ("error", "warning", "spec", "minor", "outside_ticket")
 SUMMARY_GROUP_PLACEHOLDERS: dict[str, tuple[str, str]] = {
     group: (f"{group}_findings", f"{group}_section") for group in SUMMARY_GROUPS
 }
@@ -179,6 +179,28 @@ class PromptTemplates:
         :data:`TEMPLATE_NAMES` order; a template left packaged has no entry.
         """
         return {"dir": self.dir, "templates": {f.name: f.record() for f in self.overrides}}
+
+
+_LEGACY_SUMMARY_SLOT_RE = re.compile(r"\{outofscope_(marker|count|findings|section)\}")
+
+
+def upgrade_legacy_summary_slots(text: str, *, path: str, source: str) -> str:
+    """``text`` with each ``{outofscope_<slot>}`` rewritten to ``{minor_<slot>}``.
+
+    The ``outofscope`` severity tier was renamed ``minor`` in #221; a summary
+    template written for an older release keeps rendering, and one WARNING
+    names the old slots.
+    """
+    old = sorted(set(_LEGACY_SUMMARY_SLOT_RE.findall(text)))
+    if not old:
+        return text
+    logger.warning(
+        "%s: prompt template %r uses deprecated placeholder(s) %s (the 'outofscope' tier was "
+        "renamed 'minor' in #221); read as %s",
+        source, path, ", ".join(f"{{outofscope_{s}}}" for s in old),
+        ", ".join(f"{{minor_{s}}}" for s in old),
+    )
+    return _LEGACY_SUMMARY_SLOT_RE.sub(r"{minor_\1}", text)
 
 
 def placeholders(text: str) -> frozenset[str]:
@@ -312,6 +334,8 @@ def _load_one(name: str, path: str, root: str, source: str) -> TemplateFile:
         ) from exc
     if "\x00" in text:
         raise ConfigError(f"{source}: prompt template {path!r} contains NUL bytes; expected Markdown text")
+    if name == "summary":
+        text = upgrade_legacy_summary_slots(text, path=path, source=source)
     _validate(name, text, path, source)
     return TemplateFile(name=name, path=path, text=text, sha256=hashlib.sha256(data).hexdigest(), chars=len(text))
 
@@ -461,8 +485,8 @@ def _thorough_edits(section: str) -> tuple[tuple[str, str], ...]:
             f"{_THOROUGH_MISSION}\n\n## Severity Vocabulary\n",
         ),
         (
-            "- `outofscope` — minor: misleading naming,",
-            '- `outofscope` — minor: a reviewer suggestion about code the diff adds or changes '
+            "- `minor` — a nit: misleading naming,",
+            '- `minor` — a nit: a reviewer suggestion about code the diff adds or changes '
             '(see "Reviewer suggestions"), misleading naming,',
         ),
         (
@@ -504,7 +528,7 @@ def thorough_worker_text() -> str:
     ``## Reviewer suggestions`` section and three wording edits applied by
     :func:`derive_thorough_worker`: the mission confines "prefer zero
     findings" to ``error`` and ``warning`` and asks for reviewer
-    suggestions, ``outofscope`` names them, and the style rule no longer
+    suggestions, ``minor`` names them, and the style rule no longer
     forbids nits.
     """
     section = (

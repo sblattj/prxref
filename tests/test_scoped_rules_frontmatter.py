@@ -38,8 +38,8 @@ NOT_TESTS = "!**/src/test/**"
 UNITS = ("worker", "sweep")
 
 GOLDEN_SKILL_BLOCKS = {
-    "worker": ("492058d625ae4dc7ccadc61403aa903866ae06b7af22de39d98fe7ba2915efdc", 765),
-    "sweep": ("89e91832bc7eb5c6be983d8e0030184bfcfb4b0514ccd0970e8197f4460605c8", 968),
+    "worker": ("ff2a70cd77a406ca4583cb5bb314e477c3f54d313da72d86bc6f7bbd951220b4", 760),
+    "sweep": ("37dbd3a01564c4d56a5a608676859bd2957987c6bf89bd57578b019595b3e6e0", 963),
 }
 """sha256 and length of the issue #63 SKILL file's prompt blocks, measured at
 daec2d0, before any ``applies_to`` code existed."""

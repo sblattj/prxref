@@ -100,7 +100,7 @@ should carry. See [Example echoes](quality.md#example-echoes).
 ### `summary.md`
 
 The whole file is filled: `{verdict}`, `{title}`, `{file_count}`,
-`{error_count}`, `{warning_count}`, `{spec_count}`, `{outofscope_count}`,
+`{error_count}`, `{warning_count}`, `{spec_count}`, `{minor_count}`,
 `{spec_note}`, `{ticket_note}`, `{findings}` and `{attribution}`, plus five
 marker slots.
 
@@ -112,12 +112,12 @@ The marker slots hold the finding glyphs, after any
 | `{error_marker}` | 🟥 | `error` findings |
 | `{warning_marker}` | 🟧 | `warning` findings |
 | `{spec_marker}` | 🔍 | `spec` findings |
-| `{outofscope_marker}` | ⬜ | `outofscope` findings, and any unrecognised severity |
+| `{minor_marker}` | ⬜ | `minor` findings, and any unrecognised severity |
 | `{out_of_ticket_marker}` | 🟦 | the prefix of a finding outside the ticket |
 
 The packaged counts line is `{error_marker} {error_count} error ·
 {warning_marker} {warning_count} warning · {spec_marker} {spec_count} spec ·
-{outofscope_marker} {outofscope_count} outofscope`. `{out_of_ticket_marker}`
+{minor_marker} {minor_count} minor`. `{out_of_ticket_marker}`
 is not in the packaged template, but it is filled and known, so using it
 draws no unknown-placeholder warning. An override exported by 0.25.0 or earlier,
 which spells the glyphs literally, still loads, but it keeps those literal glyphs
@@ -141,9 +141,9 @@ an unknown-placeholder warning.
 
 | Slot | Value |
 |---|---|
-| `{error_findings}`, `{warning_findings}`, `{spec_findings}`, `{outofscope_findings}` | the bullets of that severity's findings that are not outside the ticket (scope `in` or unjudged), in `{findings}` order; empty when there are none. A finding whose severity is none of the four joins `outofscope`, whose glyph it already carries. |
+| `{error_findings}`, `{warning_findings}`, `{spec_findings}`, `{minor_findings}` | the bullets of that severity's findings that are not outside the ticket (scope `in` or unjudged), in `{findings}` order; empty when there are none. A finding whose severity is none of the four joins `minor`, whose glyph it already carries. |
 | `{outside_ticket_findings}` | the bullets of every finding outside the ticket, whatever its severity; each already carries the `{out_of_ticket_marker}` prefix. Empty when there are none. |
-| `{error_section}`, `{warning_section}`, `{spec_section}`, `{outofscope_section}` | `**<marker> <Label>**`, a blank line, the bullets and a newline, with the labels `Errors`, `Warnings`, `Spec` and `Minor` and the marker from the effective glyph table; empty when the group is. |
+| `{error_section}`, `{warning_section}`, `{spec_section}`, `{minor_section}` | `**<marker> <Label>**`, a blank line, the bullets and a newline, with the labels `Errors`, `Warnings`, `Spec` and `Minor` and the marker from the effective glyph table; empty when the group is. |
 | `{outside_ticket_section}` | the `**🟦 Outside the ticket (N)**` block exactly as `{findings}` carries it, plus a newline; empty when there is no such finding. |
 | `{inline_accounting}` | the `Inline comments: …` line explained below; empty on every render that has none. |
 | `{head_sha}`, `{head_sha_short}` | the PR's head commit and its first 7 characters; both empty when the forge reported none. |
@@ -166,11 +166,11 @@ the ten per-group slots (`{error_findings}` … `{outside_ticket_section}`).
 A template with neither is refused (exit `2`):
 
 ```text
-PRXREF_PROMPTS_DIR: prompt template 'prompts/summary.md' is missing the required {findings} placeholder; a summary template needs it or at least one per-group slot ({error_findings}, {error_section}, {outofscope_findings}, {outofscope_section}, {outside_ticket_findings}, {outside_ticket_section}, {spec_findings}, {spec_section}, {warning_findings}, {warning_section})
+PRXREF_PROMPTS_DIR: prompt template 'prompts/summary.md' is missing the required {findings} placeholder; a summary template needs it or at least one per-group slot ({error_findings}, {error_section}, {minor_findings}, {minor_section}, {outside_ticket_findings}, {outside_ticket_section}, {spec_findings}, {spec_section}, {warning_findings}, {warning_section})
 ```
 
 **No finding is dropped.** A template without `{findings}` must place each
-of the five groups (error, warning, spec, outofscope, outside_ticket)
+of the five groups (error, warning, spec, minor, outside_ticket)
 through its `_findings` or its `_section` slot. A group with neither draws a
 warning when the template loads:
 
@@ -204,7 +204,7 @@ template and reads no override.
 | `{verdict}` | yes | no |
 | `{verdict_banner}` | no; use `{verdict}` | yes |
 | `{title}`, `{file_count}`, `{ticket_note}` | yes | no |
-| `{error_count}`, `{warning_count}`, `{spec_count}`, `{outofscope_count}` | yes | yes |
+| `{error_count}`, `{warning_count}`, `{spec_count}`, `{minor_count}` | yes | yes |
 | `{spec_note}` | yes | yes, always empty |
 | the five `{…_marker}` slots | yes | yes |
 | `{findings}` | yes | no |
@@ -228,12 +228,12 @@ without a warning:
 
 PR: {title} · files reviewed: {file_count} · head `{head_sha_short}`
 
-{error_marker} {error_count} error · {warning_marker} {warning_count} warning · {spec_marker} {spec_count} spec · {outofscope_marker} {outofscope_count} minor
+{error_marker} {error_count} error · {warning_marker} {warning_count} warning · {spec_marker} {spec_count} spec · {minor_marker} {minor_count} minor
 
 {error_section}
 {warning_section}
 {spec_section}
-{outofscope_section}
+{minor_section}
 {outside_ticket_section}
 {inline_accounting}
 
@@ -246,7 +246,7 @@ With
 
 ```bash
 PRXREF_PROMPTS_DIR=prompts   # prompts/summary.md is the file above
-PRXREF_SEVERITY_MARKERS="error=🔴,warning=🟡,outofscope=⚪"
+PRXREF_SEVERITY_MARKERS="error=🔴,warning=🟡,minor=⚪"
 PRXREF_SUMMARY_BULLET_SEPARATOR=": "
 ```
 
@@ -454,3 +454,11 @@ diff -u /tmp/prxref-prompts-new/worker.md ~/acme-prompts/worker.md
 
 Keeping an unedited export of the release you started from makes the merge
 easier: comparing it with the new export shows exactly what prxref changed.
+
+**0.46.0 renamed the `outofscope` tier to `minor` (#221).** A `summary.md`
+override that still uses `{outofscope_marker}`, `{outofscope_count}`,
+`{outofscope_findings}` or `{outofscope_section}` keeps rendering: each is
+read as its `{minor_*}` slot, with one WARNING naming the old slots. A
+`worker.md` or `systemic.md` override that still tells the model to answer
+`outofscope` keeps working too, since that answer is read as `minor`; export
+the new templates to pick up the new name.

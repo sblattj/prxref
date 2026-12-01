@@ -45,7 +45,7 @@ check and only lowers an ``error`` about personal data on a test path to
 The contained-claim check (#175, :mod:`prxref.contained_claims`, always on) is
 not a numbered pass either: the orchestrator runs it after
 ``apply_location_verification`` and right before ``apply_quality_gate``, and it
-only lowers an ``error`` or ``warning`` to ``outofscope`` when the diff's own
+only lowers an ``error`` or ``warning`` to ``minor`` when the diff's own
 guard or only writer rules out the failure the finding claims.
 
 1. ``apply_severity_map``: when the team review rules declare a severity
@@ -242,9 +242,9 @@ guard or only writer rules out the failure the finding claims.
 20. ``apply_quality_gate``: drop findings below the confidence floor
     (``confidence 0.40 below floor 0.60``), cap errors per review
     (``error cap exceeded (max N)``), optionally cap warnings and
-    outofscope findings the same way (``warning cap exceeded (max N)``,
-    ``outofscope cap exceeded (max N)``), and enforce the
-    {error, warning, spec, outofscope} severity vocabulary
+    minor findings the same way (``warning cap exceeded (max N)``,
+    ``minor cap exceeded (max N)``), and enforce the
+    {error, warning, spec, minor} severity vocabulary
     (``invalid severity: '<value>'``). It RETURNS its findings sorted by
     ``finding_sort_key``, so the caller re-derives the chunk/sweep
     boundary from finding identity rather than carrying an index across it.
@@ -317,7 +317,7 @@ if TYPE_CHECKING:
     from .learnings import Learning
     from .rules import RuleSection
 
-SEVERITIES: frozenset[str] = frozenset({"error", "warning", "spec", "outofscope"})
+SEVERITIES: frozenset[str] = frozenset({"error", "warning", "spec", "minor"})
 
 DEFAULT_CONFIDENCE_FLOOR: float = 0.6
 DEFAULT_MAX_ERRORS: int = 10
@@ -1829,7 +1829,7 @@ def previously_discussed_thread(
 
 
 _SEVERITY_RANK: dict[str, int] = {
-    "error": 0, "warning": 1, "spec": 2, "outofscope": 3,
+    "error": 0, "warning": 1, "spec": 2, "minor": 3,
 }
 
 _TITLE_PUNCT_RE = re.compile(r"[`*\"'\u2018\u2019\u201c\u201d]")
@@ -2684,7 +2684,7 @@ def apply_severity_consistency(findings: Sequence[Finding]) -> list[Finding]:
 
     Components bind transitively (A shares a token with B, B with C, so
     all three group). Each component is rewritten to its highest severity
-    (error > warning > spec > outofscope). A rewritten finding keeps
+    (error > warning > spec > minor). A rewritten finding keeps
     its own file, line, body, and confidence; only severity changes.
     Findings carrying a ``drop_reason`` or a severity outside the
     vocabulary pass through untouched. So does a deterministic finding
@@ -3841,7 +3841,7 @@ def apply_rule_grouping(
     to the member :func:`finding_rank_key` ranks first, then to the earlier
     one. The representative keeps its own position, title and scope, takes
     the group's highest severity (``error`` > ``warning`` > ``spec`` >
-    ``outofscope``) and, independently, its highest confidence. Its body
+    ``minor``) and, independently, its highest confidence. Its body
     gains a last paragraph, after a blank line, that reads ``Also at:``
     followed by every other positive line of the group as a backticked
     ``<file>:<line>``, comma-separated, once each, in line order. A line
@@ -4015,7 +4015,7 @@ def apply_rule_cap(
 
     Only a key with more than ``cap`` candidates changes anything. Its
     candidates are ranked by severity (``error`` > ``warning`` > ``spec`` >
-    ``outofscope``), then by :func:`finding_rank_key` (higher confidence,
+    ``minor``), then by :func:`finding_rank_key` (higher confidence,
     then file, line and normalized title), then by position. The first
     ``cap`` are kept with their own severity, confidence, title, rule and
     scope: nothing is promoted, and because severity ranks first an error
@@ -4343,7 +4343,7 @@ def _root_cause_evidence(
 
 
 def severity_rank(finding: Finding) -> int:
-    """0 for ``error``, then ``warning``, ``spec``, ``outofscope``; a severity outside them ranks last."""
+    """0 for ``error``, then ``warning``, ``spec``, ``minor``; a severity outside them ranks last."""
     return _reworded_severity_rank(finding)
 
 
@@ -4596,13 +4596,13 @@ def apply_quality_gate(
     confidence_floor: float | None = None,
     max_errors: int | None = None,
     max_warning_findings: int | None = None,
-    max_outofscope_findings: int | None = None,
+    max_minor_findings: int | None = None,
 ) -> list[Finding]:
     """Filter findings through vocabulary, confidence, and per-severity caps.
 
     Order:
     1. Severity vocabulary: non-empty lowercase must be in
-       {error, warning, spec, outofscope}; case-mismatches are normalized;
+       {error, warning, spec, minor}; case-mismatches are normalized;
        invalid severities are dropped.
     2. Confidence floor: drop findings below the threshold (default 0.6).
     3. Error cap: among surviving errors, keep the top N ranked by
@@ -4611,11 +4611,11 @@ def apply_quality_gate(
        rather than by arrival order. ``max_errors`` falls back to
        ``PRXREF_MAX_ERROR_FINDINGS``, then to its legacy alias
        ``PRXREF_MAX_ERRORS``, and then to :data:`DEFAULT_MAX_ERRORS`.
-    4. Warning and outofscope caps: ``max_warning_findings`` and
-       ``max_outofscope_findings`` apply the same ranking to the surviving
+    4. Warning and minor caps: ``max_warning_findings`` and
+       ``max_minor_findings`` apply the same ranking to the surviving
        findings of their own severity, dropping the excess as
        ``warning cap exceeded (max N)`` and
-       ``outofscope cap exceeded (max N)``. ``None`` (the default) means
+       ``minor cap exceeded (max N)``. ``None`` (the default) means
        unlimited and reads no environment variable, so a call that omits
        both is identical to one without these caps; ``0`` drops every
        finding of that severity.
@@ -4665,8 +4665,8 @@ def apply_quality_gate(
     _apply_severity_cap(staged, "error", cap)
     if max_warning_findings is not None:
         _apply_severity_cap(staged, "warning", max_warning_findings)
-    if max_outofscope_findings is not None:
-        _apply_severity_cap(staged, "outofscope", max_outofscope_findings)
+    if max_minor_findings is not None:
+        _apply_severity_cap(staged, "minor", max_minor_findings)
 
     return sorted(staged, key=finding_sort_key)
 
@@ -5639,7 +5639,7 @@ def apply_comment_only_change_check(
       ``still`` or ``already`` so (:func:`_claims_code_change`);
     - its title is not about the text itself (comment, docstring, note,
       typo, wording, stale, misleading, TODO, ...);
-    - its severity is not ``outofscope``, the label for pre-existing code;
+    - its severity is not ``minor`` (a nit about the comment is fine);
     - every ``+``/``-`` line of the hunk holding its line, or of every hunk
       of its file when it is file-level (line 0), is blank or a whole-line
       comment (``//``, ``/*``, ``*``, ``<!--``, ``-->``; in a Python,
@@ -5686,7 +5686,7 @@ def apply_comment_only_change_check(
         if (
             fd is not None
             and f.drop_reason is None
-            and f.severity != "outofscope"
+            and f.severity != "minor"
             and not heuristics.is_deterministic(f)
             and not _prose_file(f.file)
             and not _ABOUT_THE_TEXT_RE.search(f.title or "")

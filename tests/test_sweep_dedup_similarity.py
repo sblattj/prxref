@@ -53,7 +53,7 @@ TRIPLE_A = "Cache entry expiry race"
 TRIPLE_B = "Cache entry expiry race in session store"
 TRIPLE_C = "Expiry race in session store"
 
-SEVERITIES = ("error", "warning", "spec", "outofscope")
+SEVERITIES = ("error", "warning", "spec", "minor")
 
 
 def _base_apply_sweep_dedup(

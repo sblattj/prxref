@@ -1476,7 +1476,7 @@ _KEYS_0_15 = [
     ("scoped_rules_max_chars", "PRXREF_SCOPED_RULES_MAX_CHARS"),
     ("group_findings", "PRXREF_GROUP_FINDINGS"),
     ("max_warning_findings", "PRXREF_MAX_WARNING_FINDINGS"),
-    ("max_outofscope_findings", "PRXREF_MAX_OUTOFSCOPE_FINDINGS"),
+    ("max_minor_findings", "PRXREF_MAX_MINOR_FINDINGS"),
     ("max_findings_per_rule", "PRXREF_MAX_FINDINGS_PER_RULE"),
 ]
 
@@ -1699,7 +1699,7 @@ class TestGroupFindings:
 
 _SEVERITY_CAPS = [
     ("max_warning_findings", "PRXREF_MAX_WARNING_FINDINGS"),
-    ("max_outofscope_findings", "PRXREF_MAX_OUTOFSCOPE_FINDINGS"),
+    ("max_minor_findings", "PRXREF_MAX_MINOR_FINDINGS"),
 ]
 
 
@@ -1773,7 +1773,7 @@ class TestPerSeverityCaps:
         monkeypatch.setenv("PRXREF_MAX_WARNING_FINDINGS", "2")
         cfg = load_config()
         assert cfg["max_warning_findings"] == 2
-        assert cfg["max_outofscope_findings"] is None
+        assert cfg["max_minor_findings"] is None
         assert cfg["max_error_findings"] == DEFAULT_MAX_ERRORS
 
 
@@ -1785,7 +1785,7 @@ class TestKeys015ReachTheEntryPoint:
         ("PRXREF_DEDUP_SIMILARITY", "0"),
         ("PRXREF_SCOPED_RULES_MAX_CHARS", "0"),
         ("PRXREF_MAX_WARNING_FINDINGS", "-1"),
-        ("PRXREF_MAX_OUTOFSCOPE_FINDINGS", "few"),
+        ("PRXREF_MAX_MINOR_FINDINGS", "few"),
         ("PRXREF_MAX_FINDINGS_PER_RULE", "-1"),
     ])
     def test_a_bad_value_exits_2_before_the_review_runs(
@@ -1813,7 +1813,7 @@ class TestKeys015ReachTheEntryPoint:
         monkeypatch.setenv("PRXREF_DEDUP_SIMILARITY", "0.5")
         monkeypatch.setenv("PRXREF_SCOPED_RULES_MAX_CHARS", "100")
         monkeypatch.setenv("PRXREF_MAX_WARNING_FINDINGS", "0")
-        monkeypatch.setenv("PRXREF_MAX_OUTOFSCOPE_FINDINGS", "3")
+        monkeypatch.setenv("PRXREF_MAX_MINOR_FINDINGS", "3")
         monkeypatch.setenv("PRXREF_GROUP_FINDINGS", "1")
         monkeypatch.setenv("PRXREF_MAX_FINDINGS_PER_RULE", "0")
 
@@ -1884,6 +1884,6 @@ class TestKeys016AreDocumented:
         assert "0.16.0" in _doc_entry(surface, env)
 
     @pytest.mark.parametrize("surface", sorted(SURFACES))
-    def test_the_outofscope_cap_says_it_is_not_ticket_scope_out(self, surface):
-        entry = _doc_entry(surface, "PRXREF_MAX_OUTOFSCOPE_FINDINGS")
+    def test_the_minor_cap_says_it_is_not_ticket_scope_out(self, surface):
+        entry = _doc_entry(surface, "PRXREF_MAX_MINOR_FINDINGS")
         assert re.search(r"\bnot\W+ticket scope\W+out\b", entry, re.I), entry

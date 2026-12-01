@@ -368,7 +368,7 @@ class TestSeverityConsistency:
             body="Read-modify-write is not atomic.",
         )
         note = _f(
-            file="src/supabase.ts", line=88, severity="outofscope", confidence=0.7,
+            file="src/supabase.ts", line=88, severity="minor", confidence=0.7,
             title="`race` when updating config.",
             body="Same pattern, softer call.",
         )
@@ -382,7 +382,7 @@ class TestSeverityConsistency:
             title="Race when updating config", body="Own body.",
         )
         note = _f(
-            file="src/supabase.ts", line=88, severity="outofscope", confidence=0.7,
+            file="src/supabase.ts", line=88, severity="minor", confidence=0.7,
             title="`race` when updating config.", body="Other body.",
         )
         result = apply_severity_consistency([warning, note])
@@ -410,21 +410,21 @@ class TestSeverityConsistency:
         # One title mentioning the other's words is still a different pattern
         short = _f(severity="warning", confidence=0.8, title="Null deref")
         long = _f(
-            severity="outofscope", confidence=0.7,
+            severity="minor", confidence=0.7,
             title="Null deref in the config loader fallback path",
         )
         result = apply_severity_consistency([short, long])
         assert result[0].severity == "warning"
-        assert result[1].severity == "outofscope"
+        assert result[1].severity == "minor"
 
     def test_dropped_findings_neither_join_nor_get_rewritten(self):
         dropped = _f(severity="error", confidence=0.9, title="Shared title",
                      drop_reason="duplicate of existing thread")
-        note = _f(severity="outofscope", confidence=0.7, title="Shared title")
+        note = _f(severity="minor", confidence=0.7, title="Shared title")
         result = apply_severity_consistency([dropped, note])
         assert result[0] is dropped
         assert result[0].severity == "error"
-        assert result[1].severity == "outofscope"
+        assert result[1].severity == "minor"
 
     def test_backtick_and_punctuation_variants_normalize_together(self):
         assert normalize_title("`foo` bar") == normalize_title("foo bar")
@@ -493,10 +493,10 @@ class TestSeverityTokenGrouping:
                 title=f"Formula injection via vimeo_code in filter {i}",
                 body="vimeo_code interpolated raw.",
             )
-            for i, sev in enumerate(["error", "warning", "outofscope"])
+            for i, sev in enumerate(["error", "warning", "minor"])
         ]
         result = apply_severity_consistency(findings)
-        assert [f.severity for f in result] == ["error", "warning", "outofscope"]
+        assert [f.severity for f in result] == ["error", "warning", "minor"]
 
     def test_token_in_three_findings_still_merges_via_title_rule(self):
         shared = "Formula injection via vimeo_code in filterByFormula"
@@ -505,14 +505,14 @@ class TestSeverityTokenGrouping:
         warn = _f(file="f2.ts", line=1, severity="warning", confidence=0.8,
                   title=shared, body="raw.")
         third = _f(
-            file="f3.ts", line=1, severity="outofscope", confidence=0.7,
+            file="f3.ts", line=1, severity="minor", confidence=0.7,
             title="vimeo_code reused for cache keys",
             body="unrelated rate limit note.",
         )
         result = apply_severity_consistency([err, warn, third])
         assert result[0].severity == "error"
         assert result[1].severity == "error"
-        assert result[2].severity == "outofscope"
+        assert result[2].severity == "minor"
 
     def test_token_groups_are_transitive(self):
         # A shares vimeo_code with B, B shares sort_field with C, A and C
@@ -528,7 +528,7 @@ class TestSeverityTokenGrouping:
             body="vimeo_code and sort_field are concatenated.",
         )
         c = _f(
-            file="f3.ts", line=1, severity="outofscope", confidence=0.7,
+            file="f3.ts", line=1, severity="minor", confidence=0.7,
             title="Formula injection through sort_field interpolation",
             body="sort_field interpolated raw.",
         )
@@ -742,20 +742,20 @@ class TestSpecSeverity:
         spec = _f(file="a.ts", line=1, severity="spec", title="Shared pattern")
         warning = _f(file="b.ts", line=1, severity="warning", title="shared pattern")
         error = _f(file="c.ts", line=1, severity="error", title="shared pattern")
-        outofscope = _f(
-            file="d.ts", line=1, severity="outofscope", title="shared pattern",
+        minor = _f(
+            file="d.ts", line=1, severity="minor", title="shared pattern",
         )
-        result = apply_severity_consistency([spec, warning, error, outofscope])
+        result = apply_severity_consistency([spec, warning, error, minor])
         assert [f.severity for f in result] == [
             "error", "error", "error", "error",
         ]
 
-    def test_spec_outranks_outofscope_in_a_title_group(self):
+    def test_spec_outranks_minor_in_a_title_group(self):
         spec = _f(file="a.ts", line=1, severity="spec", title="Shared pattern")
-        outofscope = _f(
-            file="b.ts", line=1, severity="outofscope", title="shared pattern",
+        minor = _f(
+            file="b.ts", line=1, severity="minor", title="shared pattern",
         )
-        result = apply_severity_consistency([spec, outofscope])
+        result = apply_severity_consistency([spec, minor])
         assert [f.severity for f in result] == ["spec", "spec"]
 
     def test_error_cap_ignores_spec_findings(self):
@@ -812,7 +812,7 @@ class TestQualityGate:
     def test_enforces_severity_vocabulary(self):
         f_invalid = _f(severity="concern", confidence=0.95)
         f_blueprint = _f(severity="blueprint", confidence=0.95)
-        f_note = _f(severity="outofscope", confidence=0.95)
+        f_note = _f(severity="minor", confidence=0.95)
 
         result = apply_quality_gate([f_invalid, f_blueprint, f_note])
         assert result[0].drop_reason == "invalid severity: 'concern'"
@@ -2019,7 +2019,7 @@ class TestHedgeGate:
         out = apply_hedge_gate([f], spec_digest=SPEC_DIGEST)
         assert out[0].drop_reason is None
 
-    @pytest.mark.parametrize("severity", ["error", "warning", "outofscope"])
+    @pytest.mark.parametrize("severity", ["error", "warning", "minor"])
     def test_every_severity_gets_the_quote_exemption(self, severity):
         f = _f(
             severity=severity,

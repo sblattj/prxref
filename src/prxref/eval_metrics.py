@@ -40,6 +40,7 @@ from typing import Any, NamedTuple, Protocol
 
 from .costs import valid_usd
 from .quality import DEFAULT_LINE_TOLERANCE, _tokens, normalize_title
+from .triage import canonical_severity
 
 FULL = "full"
 PARTIAL = "partial"
@@ -320,14 +321,15 @@ def match_case(
 
 
 def agreement_severity(severity: object) -> str:
-    """The severity compared for agreement: lowercased, with ``minor`` read as ``warning``.
+    """The severity compared for agreement: lowercased, ``outofscope`` read as ``minor``.
 
-    Human labels use ``error|warning|minor`` and keep that value everywhere
-    else (``recall_by_severity`` is keyed by it); only the agreement check
-    reads a human ``minor`` as prxref's ``warning``.
+    Since #221 prxref's lowest tier is ``minor``, the same word as the human
+    labeller's nit tier, so the two compare directly (before, a human
+    ``minor`` was read as prxref's ``warning``). ``outofscope``, that tier's
+    name before #221, still appears in stored runs and labelled datasets and
+    reads as ``minor`` on either side.
     """
-    value = severity.strip().lower() if isinstance(severity, str) else ""
-    return "warning" if value == "minor" else value
+    return canonical_severity(severity)
 
 
 def _check_ref(case: GradedCase, human_id: Any, ref: Any) -> None:

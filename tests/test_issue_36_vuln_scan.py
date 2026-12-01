@@ -433,7 +433,7 @@ class TestDeterministicFindingsSkipTheModelClaimGates:
         deterministic = replace(model, body=model.body + heuristics._BODY_SUFFIX)
         out, reasons = apply_contained_claim_check([deterministic, model], parse_unified_diff(CASE_ONE_DIFF))
         assert out[0] is deterministic and reasons[0] is None
-        assert reasons[1] == "null_return_guarded_by_caller" and out[1].severity == "outofscope"
+        assert reasons[1] == "null_return_guarded_by_caller" and out[1].severity == "minor"
 
 
 # ------------------------------------------------ criterion 3: offline mode

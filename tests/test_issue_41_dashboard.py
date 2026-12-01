@@ -131,7 +131,7 @@ def test_page_and_json_show_verdict_cost_counts_tokens_models_duration(served):
     assert row["repo"] == "acme/widget" and row["pr_number"] == 7
     assert row["pr_url"] == "https://github.com/acme/widget/pull/7"
     assert row["verdict"] == "Request-Changes"
-    assert row["findings"] == {"error": 1, "warning": 2, "spec": 0, "outofscope": 0, "other": 0}
+    assert row["findings"] == {"error": 1, "warning": 2, "spec": 0, "minor": 0, "other": 0}
     assert row["cost_usd"] == pytest.approx(0.0125)
     assert (row["input_tokens"], row["output_tokens"]) == (1000, 200)
     assert row["models"] == ["acme/model-a", "acme/model-b"]
@@ -338,7 +338,7 @@ def test_gate_rows_come_from_the_runs_dir_joined_to_the_store(tmp_path, served):
     assert widget["pr_url"] == "https://github.com/acme/widget/pull/3"
     assert widget["head_sha"] == "a" * 40
     assert widget["verdict"] == "Request-Changes"
-    assert widget["findings"] == {"error": 1, "warning": 2, "spec": 0, "outofscope": 0, "other": 0}
+    assert widget["findings"] == {"error": 1, "warning": 2, "spec": 0, "minor": 0, "other": 0}
     assert widget["cost_usd"] == pytest.approx(0.0125)
     assert widget["models"] == ["acme/model-a", "acme/model-b"]
     assert widget["source"] == "runs_dir"

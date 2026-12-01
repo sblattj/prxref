@@ -178,7 +178,7 @@ def _failing_chunks(outcomes: dict[str, tuple[str, float | None]], source: str =
         error, cost = outcomes[files[0].path]
         findings = [] if error else [
             Finding(
-                file=files[0].path, line=1, severity="outofscope", confidence=0.9,
+                file=files[0].path, line=1, severity="minor", confidence=0.9,
                 title="ok", body="b",
             )
         ]

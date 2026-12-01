@@ -105,10 +105,10 @@ class TestMergedPullRequests:
 
 class TestExecutiveExcerpt:
     def test_real_clean_summary(self):
-        assert rn.executive_excerpt(CLEAN) == "Approved: 🟥 0 error · 🟧 0 warning · 🔍 0 spec · ⬜ 0 outofscope"
+        assert rn.executive_excerpt(CLEAN) == "Approved: 🟥 0 error · 🟧 0 warning · 🔍 0 spec · ⬜ 0 minor"
 
     def test_real_summary_with_findings(self):
-        expected = "Approved: 🟥 0 error · 🟧 1 warning · 🔍 0 spec · ⬜ 1 outofscope"
+        expected = "Approved: 🟥 0 error · 🟧 1 warning · 🔍 0 spec · ⬜ 1 minor"
         assert rn.executive_excerpt(WITH_FINDINGS) == expected
 
     def test_real_error_summary_without_the_heading(self):
@@ -124,7 +124,7 @@ class TestExecutiveExcerpt:
             "<!-- prxref:reviewed-head abc1234 -->"
         )
         excerpt = rn.executive_excerpt(body)
-        assert excerpt == "Approved: 🟥 0 error · 🟧 0 warning · 🔍 0 spec · ⬜ 0 outofscope"
+        assert excerpt == "Approved: 🟥 0 error · 🟧 0 warning · 🔍 0 spec · ⬜ 0 minor"
 
     def test_a_custom_template_falls_back_to_the_first_plain_paragraph(self):
         body = f"{SUMMARY_MARKER}\n### Review\n\nLooks fine overall.\nTwo nits.\n\n---\nReviewed by prxref · m"
@@ -256,10 +256,10 @@ class TestCli:
         assert out == (
             "## Breaking changes\n\n- drop the old flag ([#13](https://github.com/acme/widgets/pull/13))\n\n"
             "## Features\n\n- add widgets ([#10](https://github.com/acme/widgets/pull/10))\n"
-            "  prxref review: Approved: 🟥 0 error · 🟧 0 warning · 🔍 0 spec · ⬜ 0 outofscope\n\n"
+            "  prxref review: Approved: 🟥 0 error · 🟧 0 warning · 🔍 0 spec · ⬜ 0 minor\n\n"
             "## Fixes\n\n- null owner ([#11](https://github.com/acme/widgets/pull/11))\n\n"
             "## Performance\n\n- faster chunker ([#12](https://github.com/acme/widgets/pull/12))\n"
-            "  prxref review: Approved: 🟥 0 error · 🟧 1 warning · 🔍 0 spec · ⬜ 1 outofscope\n"
+            "  prxref review: Approved: 🟥 0 error · 🟧 1 warning · 🔍 0 spec · ⬜ 1 minor\n"
         )
         assert sorted(forge.calls) == [10, 11, 12, 13] and forge.writes == []
         assert "#11: fallback to the commit subject (no prxref summary)" in err
@@ -544,7 +544,7 @@ class TestDraftHook:
             "# Unreleased\n\n"
             "## Features\n\n- two ([#22](https://github.com/acme/widgets/pull/22))\n\n"
             "## Fixes\n\n- one ([#21](https://github.com/acme/widgets/pull/21))\n"
-            "  prxref review: Approved: 🟥 0 error · 🟧 0 warning · 🔍 0 spec · ⬜ 0 outofscope\n"
+            "  prxref review: Approved: 🟥 0 error · 🟧 0 warning · 🔍 0 spec · ⬜ 0 minor\n"
             "- three ([#23](https://github.com/acme/widgets/pull/23))\n"
         )
         assert fake.writes == []

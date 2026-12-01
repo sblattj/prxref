@@ -304,7 +304,7 @@ def load_learnings(
 # A forge's thread snippet is truncated (120-200 characters), so the closing
 # "**" and the location may be cut off; the title then runs to the end.
 _HEADER_RE = re.compile(
-    r"^🤖 [^*\n]+ \*\*\[(?:ERROR|WARNING|SPEC|OUTOFSCOPE)(?: · [^\]\n]+)?\] "
+    r"^🤖 [^*\n]+ \*\*\[(?:ERROR|WARNING|SPEC|MINOR|OUTOFSCOPE)(?: · [^\]\n]+)?\] "
     r"(?P<title>[^\n]*?)(?:\*\*(?: \(`(?P<loc>[^`\n]*)`\))?\s*$|$)",
 )
 

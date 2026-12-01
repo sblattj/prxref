@@ -69,7 +69,7 @@ RUN_CONFIG_KEYS = (
     "dedup_code_overlap",
     "group_findings",
     "max_warning_findings",
-    "max_outofscope_findings",
+    "max_minor_findings",
     "max_findings_per_rule",
     "scoped_rules_max_chars",
     "suggestions",

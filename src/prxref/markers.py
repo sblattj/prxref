@@ -20,7 +20,7 @@ table is what every renderer reads:
   :func:`marker_for` and :func:`inline_header` go through them.
 - :func:`marker_slots` fills the five summary-template slots named in
   :data:`MARKER_SLOTS` (``{error_marker}``, ``{warning_marker}``,
-  ``{spec_marker}``, ``{outofscope_marker}``, ``{out_of_ticket_marker}``).
+  ``{spec_marker}``, ``{minor_marker}``, ``{out_of_ticket_marker}``).
 - :func:`overridden` is a context manager that installs overrides and
   restores the previous table on exit, for tests.
 - :func:`parse_overrides` turns the ``name=glyph,...`` syntax (or a mapping)
@@ -36,22 +36,25 @@ here.
 from __future__ import annotations
 
 import difflib
+import logging
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from types import MappingProxyType
 
 from .triage import SCOPE_OUT, Finding
 
+logger = logging.getLogger(__name__)
+
 SEVERITY_MARKERS: Mapping[str, str] = MappingProxyType({
     "error": "🟥",
     "warning": "🟧",
     "spec": "🔍",
-    "outofscope": "⬜",
+    "minor": "⬜",
 })
 
 # An unrecognised severity renders as the minor class, matching the way the
-# library formatter folds an unknown severity into ``outofscope``.
-FALLBACK_MARKER: str = SEVERITY_MARKERS["outofscope"]
+# library formatter folds an unknown severity into ``minor``.
+FALLBACK_MARKER: str = SEVERITY_MARKERS["minor"]
 
 OUT_OF_TICKET_MARKER: str = "🟦"
 
@@ -109,6 +112,21 @@ def _merged(overrides: Mapping[str, str]) -> Mapping[str, str]:
     return MappingProxyType(table)
 
 
+_LEGACY_MARKER_NAMES = {"outofscope": "minor"}
+
+
+def _legacy_name(name: object) -> object:
+    """The marker name, with ``outofscope`` (the ``minor`` tier before #221) read as ``minor``."""
+    new = _LEGACY_MARKER_NAMES.get(name) if isinstance(name, str) else None
+    if new is None:
+        return name
+    logger.warning(
+        "severity marker name %r is deprecated (the tier was renamed in #221); use %r instead",
+        name, new,
+    )
+    return new
+
+
 def parse_overrides(value: str | Mapping[str, str] | None) -> dict[str, str]:
     """Parse and validate a ``severity_markers`` value into ``{name: glyph}``.
 
@@ -126,6 +144,7 @@ def parse_overrides(value: str | Mapping[str, str] | None) -> dict[str, str]:
     result: dict[str, str] = {}
     if isinstance(value, Mapping):
         for name, glyph in value.items():
+            name = _legacy_name(name)
             _check_name(name)
             _check_glyph(name, glyph)
             result[name] = glyph
@@ -140,6 +159,7 @@ def parse_overrides(value: str | Mapping[str, str] | None) -> dict[str, str]:
             name, glyph = name.strip(), glyph.strip()
             if not name:
                 raise ValueError(f"pair {pair!r} has an empty name; expected name=glyph")
+            name = _legacy_name(name)
             _check_name(name)
             if name in result:
                 raise ValueError(f"marker {name!r} is given twice")
@@ -186,8 +206,8 @@ def out_of_ticket_marker() -> str:
 
 
 def fallback_marker() -> str:
-    """The effective glyph for an unrecognised severity: the ``outofscope`` one."""
-    return _active["outofscope"]
+    """The effective glyph for an unrecognised severity: the ``minor`` one."""
+    return _active["minor"]
 
 
 def marker_slots() -> dict[str, str]:

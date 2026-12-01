@@ -72,9 +72,9 @@ class TestTheKey:
         assert config._ENV_PREFIX + KEY.upper() == ENV
         assert (KEY, ENV) in _KEYS_0_15
 
-    def test_it_sits_after_the_outofscope_cap_in_the_defaults(self):
+    def test_it_sits_after_the_minor_cap_in_the_defaults(self):
         keys = list(config._DEFAULTS)
-        assert keys.index(KEY) == keys.index("max_outofscope_findings") + 1
+        assert keys.index(KEY) == keys.index("max_minor_findings") + 1
 
     @pytest.mark.parametrize("raw,expected", [("0", 0), ("1", 1), (" 5 ", 5), ("100000", 100_000)])
     def test_env_coerces_to_an_int(self, monkeypatch, raw, expected):
@@ -119,7 +119,7 @@ class TestTheKey:
         cfg = load_config()
         assert cfg[KEY] == 3
         assert cfg["max_warning_findings"] is None
-        assert cfg["max_outofscope_findings"] is None
+        assert cfg["max_minor_findings"] is None
 
     def test_a_bad_value_exits_2_through_the_entry_point(self, monkeypatch, capsys):
         calls = []
@@ -159,19 +159,19 @@ class TestEverySurfaceDocumentsIt:
         block = next(p for p in SURFACES[".env.example"].split("\n\n") if f"# {ENV}=" in p)
         assert block.rstrip("\n").splitlines()[-1] == f"# {ENV}=2"
 
-    def test_the_env_vars_row_sits_after_the_outofscope_cap(self):
+    def test_the_env_vars_row_sits_after_the_minor_cap(self):
         rows = [ln.split("|")[1].strip() for ln in ENV_VARS_MD.splitlines() if ln.startswith("| `PRXREF_")]
-        assert rows.index(f"`{ENV}`") == rows.index("`PRXREF_MAX_OUTOFSCOPE_FINDINGS`") + 1
+        assert rows.index(f"`{ENV}`") == rows.index("`PRXREF_MAX_MINOR_FINDINGS`") + 1
 
     def test_the_env_vars_row_names_the_drop_reason(self):
         entry = _doc_entry("docs/env-vars.md", ENV)
         assert "`rule cap exceeded (max N): listed at <file>:<line>`" in entry
         assert "**Per-rule cap (0.15.0).**" in entry
 
-    def test_the_category_list_names_it_after_the_outofscope_cap(self):
+    def test_the_category_list_names_it_after_the_minor_cap(self):
         line = next(ln for ln in ENV_VARS_MD.splitlines() if ln.startswith("- **LLM / Pipeline ("))
         names = re.findall(r"`(PRXREF_[A-Z0-9_]+)`", line)
-        assert names.index(ENV) == names.index("PRXREF_MAX_OUTOFSCOPE_FINDINGS") + 1
+        assert names.index(ENV) == names.index("PRXREF_MAX_MINOR_FINDINGS") + 1
         assert f"- **LLM / Pipeline ({len(names)}):**" in line
 
     def test_the_filtering_paragraph_counts_it_as_a_lever(self):
@@ -226,9 +226,9 @@ class TestQualityDoc:
 
 
 class TestEvalRunConfig:
-    def test_the_key_is_allowlisted_after_the_outofscope_cap(self):
+    def test_the_key_is_allowlisted_after_the_minor_cap(self):
         keys = list(evals.RUN_CONFIG_KEYS)
-        assert keys.index(KEY) == keys.index("max_outofscope_findings") + 1
+        assert keys.index(KEY) == keys.index("max_minor_findings") + 1
 
     def test_the_run_json_table_lists_the_allowlist_in_order(self):
         row = next(ln for ln in EVALS_MD.splitlines() if ln.startswith("| `config` |"))

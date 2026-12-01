@@ -137,7 +137,7 @@ Each entry of `expected` is one label, a finding a human reviewer left:
 | `id` | yes | A non-empty string, unique within the case. |
 | `file` | yes | The file path as the diff names it (the post-`b/` form). |
 | `line` | yes | The 1-based line in the new file, an integer `>= 1`. |
-| `severity` | yes | One of `error`, `warning`, `minor`, `spec`, `outofscope`. Stored as given. |
+| `severity` | yes | One of `error`, `warning`, `minor`, `spec`, `outofscope` (read as `minor` when severities are compared). Stored as given. |
 | `category` | no | The labeller's own class, free-form (`logic`, `security`, `spec`, ...). Recall is reported per category. |
 | `accepted` | no | `true` when the PR author acted on the comment, `false` when not. Recall is reported over the accepted labels. |
 | `text` | no | The reviewer's words. The judge reads it, so give every label without `must_match` one. |
@@ -145,7 +145,7 @@ Each entry of `expected` is one label, a finding a human reviewer left:
 
 `minor` is the labeller's lowest tier. It keeps its own name everywhere
 except severity agreement, which compares it as `warning`. `spec` and
-`outofscope` are prxref's own tiers, for labels that come from prxref's own
+`minor` are prxref's own tiers, for labels that come from prxref's own
 vocabulary.
 
 ### A directory of `case-*/` directories
@@ -385,7 +385,7 @@ prxref-eval/                        --out
 | `sampling` | the reviewer's `temperature`, `seed` and `models` |
 | `review_rules` | the record's stamp of the rules file, or `null` |
 | `scoped_rules` | the record's stamp of the path-scoped rules (`entries`, `files`, `max_chars`, `units`; never the rules text), or `null` |
-| `config` | the settings `llm_backend`, `llm_models`, `llm_require_models`, `llm_max_tokens`, `llm_parse_retries`, `max_chunks`, `chunk_token_budget`, `chunk_max_files`, `dedup_similarity`, `dedup_code_overlap`, `group_findings`, `max_warning_findings`, `max_outofscope_findings`, `max_findings_per_rule`, `scoped_rules_max_chars`, `suggestions`, `context_followup`, `repo_context`, `repo_context_max_chars`, `context_contract_globs`, `context_exclude_globs`, `context_standards_globs`, `context_standards_max_chars`, `repo_context_max_reads`, `repo_context_max_chunk_reads`, `routing_probe`, `ci_wiring`, `review_depth`, `verify_errors`, `verify_errors_max` |
+| `config` | the settings `llm_backend`, `llm_models`, `llm_require_models`, `llm_max_tokens`, `llm_parse_retries`, `max_chunks`, `chunk_token_budget`, `chunk_max_files`, `dedup_similarity`, `dedup_code_overlap`, `group_findings`, `max_warning_findings`, `max_minor_findings`, `max_findings_per_rule`, `scoped_rules_max_chars`, `suggestions`, `context_followup`, `repo_context`, `repo_context_max_chars`, `context_contract_globs`, `context_exclude_globs`, `context_standards_globs`, `context_standards_max_chars`, `repo_context_max_reads`, `repo_context_max_chunk_reads`, `routing_probe`, `ci_wiring`, `review_depth`, `verify_errors`, `verify_errors_max` |
 
 `prompts.sha256` always hashes the packaged templates, so an override shows
 only under `prompts.prompt_templates`, and a `PRXREF_REVIEW_DEPTH=thorough`

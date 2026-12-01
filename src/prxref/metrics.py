@@ -27,7 +27,7 @@ CONTENT_TYPE = "text/plain; version=0.0.4; charset=utf-8"
 DURATION_BUCKETS = (5.0, 15.0, 30.0, 60.0, 120.0, 300.0, 600.0, 1800.0)
 
 _VERDICTS = frozenset({"Approved", "Request-Changes", "Error"})
-_SEVERITIES = frozenset({"error", "warning", "spec", "outofscope"})
+_SEVERITIES = frozenset({"error", "warning", "spec", "minor"})
 _MODEL_LABEL_MAX = 200
 
 _GATES: tuple[tuple[str, str], ...] = (
@@ -56,7 +56,7 @@ _GATES: tuple[tuple[str, str], ...] = (
     ("confidence ", "apply_quality_gate"),
     ("error cap exceeded", "apply_quality_gate"),
     ("warning cap exceeded", "apply_quality_gate"),
-    ("outofscope cap exceeded", "apply_quality_gate"),
+    ("minor cap exceeded", "apply_quality_gate"),
     ("duplicate of chunk finding", "apply_sweep_dedup"),
     ("duplicate of sweep finding", "apply_sweep_dedup"),
 )

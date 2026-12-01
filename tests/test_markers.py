@@ -29,7 +29,7 @@ class TestSeverityTable:
             ("error", "🟥"),
             ("warning", "🟧"),
             ("spec", "🔍"),
-            ("outofscope", "⬜"),
+            ("minor", "⬜"),
         ]
 
     def test_every_severity_the_gate_accepts_has_a_glyph(self):
@@ -44,7 +44,7 @@ class TestSeverityTable:
 
     def test_an_unknown_severity_renders_as_the_minor_class(self):
         assert FALLBACK_MARKER == "⬜"
-        assert FALLBACK_MARKER == SEVERITY_MARKERS["outofscope"]
+        assert FALLBACK_MARKER == SEVERITY_MARKERS["minor"]
 
     def test_the_tables_are_read_only(self):
         with pytest.raises(TypeError):
@@ -70,7 +70,7 @@ _D64_TABLE = [
     ("error", "🟥"),
     ("warning", "🟧"),
     ("spec", "🔍"),
-    ("outofscope", "⬜"),
+    ("minor", "⬜"),
     ("blocker", "⬜"),
 ]
 
@@ -136,7 +136,7 @@ class TestModuleIsALeaf:
         assert package == {"triage"}
 
 
-_COUNT_RE = re.compile(r"(\S+) \{(error|warning|spec|outofscope)_count\}")
+_COUNT_RE = re.compile(r"(\S+) \{(error|warning|spec|minor)_count\}")
 
 _SUMMARY_TEMPLATES = {
     "prompts/summary.md": lambda: reviewer.load_prompt("summary"),
@@ -164,7 +164,7 @@ class TestSummaryTemplateParity:
 
     @pytest.mark.parametrize("name", list(_SUMMARY_TEMPLATES))
     def test_minor_is_the_outofscope_slot_on_every_run(self, name):
-        assert "{outofscope_marker} {outofscope_count} outofscope" in _SUMMARY_TEMPLATES[name]()
+        assert "{minor_marker} {minor_count} minor" in _SUMMARY_TEMPLATES[name]()
 
 
 _PACKAGE = Path(markers.__file__).resolve().parent

@@ -25,7 +25,7 @@ def _pr(title: str = "Add widget") -> PRData:
 
 _FINDINGS = [
     Finding("a.py", 3, "error", 0.9, "Null deref", "b"),
-    Finding("b.py", 0, "outofscope", 0.5, "Nit", "b"),
+    Finding("b.py", 0, "minor", 0.5, "Nit", "b"),
 ]
 
 _ATTRIBUTION = "Reviewed by prxref · model=m · 150 tok · 1.2s"
@@ -54,7 +54,7 @@ class TestDefaultsKeepTheLayout:
         assert _render() == (
             "## prxref automated review: Request-Changes\n\n"
             "PR: Add widget · files reviewed: 2\n\n"
-            "🟥 1 error · 🟧 0 warning · 🔍 0 spec · ⬜ 1 outofscope\n"
+            "🟥 1 error · 🟧 0 warning · 🔍 0 spec · ⬜ 1 minor\n"
             "\n"
             "- 🟥 `a.py:3` — Null deref\n"
             "- ⬜ `b.py:—` — Nit\n\n"
@@ -71,7 +71,7 @@ class TestDefaultsKeepTheLayout:
             "🤖 **prxref review — Request-Changes**\n\n"
             "PR: Add widget\n\n"
             "Files reviewed: 2 · 🟥 1 error · 🟧 0 warning · 🔍 0 spec · "
-            "⬜ 1 outofscope\n"
+            "⬜ 1 minor\n"
             "\n"
             "- 🟥 `a.py:3` — Null deref\n"
             "- ⬜ `b.py:—` — Nit\n\n"
@@ -111,11 +111,11 @@ class TestOnePassFill:
 class TestTicketNote:
     def test_rides_after_the_spec_note_on_the_counts_line_s_next_line(self, template):
         out = _render(spec_note="> S\n", ticket_note="> T\n")
-        assert "⬜ 1 outofscope\n> S\n> T\n\n- 🟥 `a.py:3`" in out
+        assert "⬜ 1 minor\n> S\n> T\n\n- 🟥 `a.py:3`" in out
 
     def test_renders_without_a_spec_note(self, template):
         out = _render(ticket_note="> T\n")
-        assert "⬜ 1 outofscope\n> T\n\n- 🟥 `a.py:3`" in out
+        assert "⬜ 1 minor\n> T\n\n- 🟥 `a.py:3`" in out
 
     def test_packaged_template_has_the_slot(self):
         assert "{spec_note}{ticket_note}{evidence_note}\n" in orchestrator.reviewer.load_prompt("summary")
@@ -164,7 +164,7 @@ class TestMinorAndFallbackGlyph:
 
     def test_summary_bullets(self, template):
         findings = [
-            Finding("b.py", 4, "outofscope", 0.5, "Nit", "b"),
+            Finding("b.py", 4, "minor", 0.5, "Nit", "b"),
             Finding("c.py", 5, "blocker", 0.5, "Odd", "b"),
         ]
         out = _render(findings=findings)
@@ -172,7 +172,7 @@ class TestMinorAndFallbackGlyph:
         assert "- ⬜ `c.py:5` — Odd" in out
         assert "🟦" not in out
 
-    @pytest.mark.parametrize("severity", ["outofscope", "blocker", ""])
+    @pytest.mark.parametrize("severity", ["minor", "blocker", ""])
     def test_inline_header(self, severity):
         body = _format_finding(Finding("a.py", 1, severity, 0.5, "T", "b"), "m")
         assert body.startswith(f"🤖 ⬜ **[{severity.upper()}] T**")

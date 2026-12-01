@@ -72,7 +72,7 @@ class TestTheLine:
         entry = history.make_line(res, pr=412, head_sha="abc123", version="9.9.9", now=NOW)
         assert history.encode(entry) == (
             '{"timestamp":"2026-11-26T09:30:00Z","pr":412,"head_sha":"abc123",'
-            '"verdict":"Request-Changes","findings":{"error":1,"warning":2,"spec":0,"outofscope":0},'
+            '"verdict":"Request-Changes","findings":{"error":1,"warning":2,"spec":0,"minor":0},'
             '"findings_total":3,"dropped":{"apply_hedge_gate":1,"apply_quality_gate":2},'
             '"dropped_total":3,"prxref_version":"9.9.9"}\n'
         )

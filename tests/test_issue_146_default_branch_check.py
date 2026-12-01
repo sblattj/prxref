@@ -3,7 +3,7 @@
 The failure case: a PR stacked on another PR gets "moved URIs need a new API
 version" about a route that never existed on the default branch. With
 ``PRXREF_DEFAULT_BRANCH_CHECK=on`` the finding's own file is read at the default
-branch and the finding is lowered to the minor tier (``outofscope``). Every
+branch and the finding is lowered to the minor tier (``minor``). Every
 orchestrator test runs the real pipeline with a scripted model and a duck-typed
 forge that records its reads.
 """
@@ -110,7 +110,7 @@ class TestTheIssueCases:
         forge = BranchForge(diff=route_diff(API), files={API: (True, 'import web\n@route("/v2/widgets")\n')})
         res = run(forge)
         f = only(res)
-        assert f.severity == "outofscope"
+        assert f.severity == "minor"
         assert f.body.endswith(NOTE_B)
         assert f.drop_reason is None
         rec = res["default_branch_check"]
@@ -124,7 +124,7 @@ class TestTheIssueCases:
         forge = BranchForge(diff=route_diff(API), files={})
         res = run(forge)
         f = only(res)
-        assert f.severity == "outofscope"
+        assert f.severity == "minor"
         assert f.body.endswith(NOTE_A)
         assert res["default_branch_check"]["lowered_findings"][0]["reason"] == "file absent on default branch"
 
@@ -213,7 +213,7 @@ class TestNothingHappens:
         assert res["default_branch_check"]["unknown"] == 1
 
     def test_a_spec_finding_is_not_a_candidate(self):
-        spec = raw(severity="outofscope")
+        spec = raw(severity="minor")
         forge = BranchForge(diff=route_diff(API), files={})
         run(forge, [spec])
         assert forge.reads == []
@@ -273,7 +273,7 @@ class TestReadBudget:
         assert len(forge.reads) == 20 and len({p for p, _ in forge.reads}) == 20
         assert rec["lowered"] == 20 and rec["unknown"] == 2
         severities = sorted(f.severity for f in res["findings_active"])
-        assert severities.count("outofscope") == 20 and severities.count("warning") == 2
+        assert severities.count("minor") == 20 and severities.count("warning") == 2
 
     def test_the_same_path_twice_is_one_read(self):
         second = raw(
@@ -389,12 +389,12 @@ class TestARenamedFile:
         res = run(forge)
         f = only(res)
         assert forge.reads == [(OLD_API, "main")]
-        assert f.severity == "outofscope" and f.body.endswith(NOTE_A)
+        assert f.severity == "minor" and f.body.endswith(NOTE_A)
 
     def test_the_old_path_without_the_surface_is_lowered_with_variant_b(self):
         forge = BranchForge(diff=RENAME_DIFF, files={OLD_API: (True, "import web\n")})
         f = only(run(forge))
-        assert f.severity == "outofscope" and f.body.endswith(NOTE_B)
+        assert f.severity == "minor" and f.body.endswith(NOTE_B)
 
     def test_control_a_file_that_was_not_renamed_reads_its_own_path(self):
         forge = BranchForge(diff=route_diff(API), files={API: (True, MAIN_OLD)})

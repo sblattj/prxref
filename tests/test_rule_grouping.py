@@ -254,7 +254,7 @@ class TestSweepSide:
 class TestRepresentative:
     def test_the_smallest_positive_line_anchors_with_top_severity_and_confidence(self):
         findings = [
-            _f(30, severity="outofscope", confidence=0.95, body="Third."),
+            _f(30, severity="minor", confidence=0.95, body="Third."),
             _f(12, severity="warning", confidence=0.7, body="First."),
             _f(20, severity="error", confidence=0.8, body="Second."),
         ]
@@ -269,10 +269,10 @@ class TestRepresentative:
     @pytest.mark.parametrize(
         ("severities", "top"),
         [
-            (("outofscope", "spec"), "spec"),
+            (("minor", "spec"), "spec"),
             (("spec", "warning"), "warning"),
             (("warning", "error"), "error"),
-            (("outofscope", "outofscope"), "outofscope"),
+            (("minor", "minor"), "minor"),
         ],
     )
     def test_the_group_takes_its_highest_severity(self, severities, top):

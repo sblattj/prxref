@@ -83,10 +83,10 @@ SWEEP_CONTENT = json.dumps({"findings": []})
 # Recorded at 43ec560 with PRXREF_REPO_CONTEXT=repo, PRXREF_CONTEXT_FOLLOWUP
 # unset, over tests/fixtures/issue22/pr.patch against the route below.
 EXPECTED_REQUEST_COUNT = 3
-PRE_29_SHA = "3d21fa206486178aba0be83c050879bd7980caee6b4391dc5e6b261b8682476b"
-POST_29_SHA = "97e9f32aa7b5d1e0913c0fb5915f0363d93deb8b75f0a34f72b5efa1c5b069c0"
+PRE_29_SHA = "eac80774f339271325d67bbe42e2cf6c9a9557c22da8d254154b9052b2d50a6d"
+POST_29_SHA = "3044afbd5340549ce9526becec269d1a86d40787225c53dd06fec5274c5cc24d"
 ISSUE_29_LINE = "assistant/engine.py:12: class Step:\n"
-POST_182_SHA = "f73d6aeca12098f6f905f62ec455716f1cb25e5e964b15b22b79fc1137fc7c5e"
+POST_182_SHA = "cf0b7b380c54c279fa0c96a3b234419cdb58937e17a9da77f12e1e6015ce3707"
 ISSUE_182_BLOCK = "\n\n" + render_context_blocks((), (), restatement_lines=(
     "README.md:3: A tiny chat assistant engine: a user message runs a loop of steps "
     "(model calls and tool calls).",
@@ -98,12 +98,12 @@ EXPECTED_MESSAGE_SHAS = [
     # "Matching rules" section (was 575f52b8... and, for the annotated one
     # below, 92ed30e3...): stripping that one section from each worker system
     # message reproduces the earlier recording byte for byte.
-    "8e91057827a91fc8e9d61b47b93ca934dd7ae67b1470965794d9efca211e2c41",
+    "7e3e2479e979b0608c92b253bb0bcc42934860c0015dd64b276c0fc416cb5966",
     # Re-recorded at 0.20.0: issue #29 gives this diff-file plus repo-dir
     # replay chunk context, so this prompt gains exactly
     # ``assistant/engine.py:12: class Step:``; it was PRE_29_SHA at 0.17.0.
     # The sweep request (the 0.17.0 recording until #116).
-    "d17c4dd7d33cbf4a5be10bf9d30ab0a528f846cfcb7f4351b06b602981576b83",
+    "8ed9d96e13eccc0271fa68d0b566d7387679d7f95b908d2895c846bbe0e18698",
     # Re-recorded at issue #182: the same prompt gains the one-row same-file
     # restatement block (ISSUE_182_BLOCK); it was POST_29_SHA before, and it
     # now sorts last.
