@@ -579,6 +579,8 @@ def _json_payload(res: dict) -> dict:
         assert fid is None if res["stable_ids"] is None else fid.startswith(f"{row['file']}#")
         row.pop("anchor_block")
         row.pop("id_reused_from")
+        # #221: where the line sits in the diff, projected away like the keys above.
+        assert row.pop("diff_line") in ("added", "context", "file", "outside")
     return {key: payload[key] for key in A81_JSON_KEYS}
 
 

@@ -34,7 +34,7 @@ from tests.test_orchestrator_grouping import APP, BARE_EXCEPT_RAW, ONE_FILE_DIFF
 URL = "https://github.com/org/repo/pull/7"
 CLI_REF = PRRef(forge="github", host="github.com", owner="org", repo="repo", number=7, url=URL)
 ROW_KEYS = [
-    "file", "line", "severity", "confidence", "scope", "rule", "suggestion", "suggestion_end_line",
+    "file", "line", "severity", "confidence", "scope", "diff_line", "rule", "suggestion", "suggestion_end_line",
     "locations", "anchor_unverified", "id", "anchor_block", "id_reused_from", "title", "body",
     "drop_reason",
 ]

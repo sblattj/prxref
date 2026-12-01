@@ -496,5 +496,6 @@ class TestASuccessfulPostIsUnchanged:
             assert row.pop("anchor_unverified") is False  # 0.3x (#74): null-free, never stamped here
             assert row.pop("id").startswith("src/app.py#")  # #71: ids are on by default
             assert (row.pop("anchor_block"), row.pop("id_reused_from")) == (None, None)
+            assert row.pop("diff_line") in ("added", "context", "file", "outside")  # #221
         assert _sha(json.dumps(payload)) == BASE_JSON_SHA
         assert not (tmp_path / GITLAB_REPORT_FILE).exists()

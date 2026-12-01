@@ -11,7 +11,7 @@ import fnmatch
 import re
 import unicodedata
 from collections.abc import Sequence
-from dataclasses import dataclass, field
+from dataclasses import dataclass, field, replace
 from pathlib import PurePosixPath
 
 # Per-chunk token budget used when no caller supplies one. Named so config and
@@ -157,6 +157,16 @@ class Finding:
     finding and how many passes of its chunk did not fail. Both are ``0`` on
     every finding of a run with the mode off, and neither is part of any
     identity or dedup key or of ``repr``.
+
+    ``diff_line`` (issue #221) is where the finding's line sits in the PR's
+    own diff, one of :data:`DIFF_LINES`, stamped by :func:`stamp_diff_lines`
+    once a review is done: ``added`` for a ``+`` line (every line of a file
+    the PR creates is one), ``context`` for an unchanged line shown inside a
+    hunk, ``file`` for a file-level finding on a file the diff touches, and
+    ``outside`` for anything else. It is ``""`` until stamped. It is derived
+    from the diff alone, unlike ``scope`` (the ticket) and the ``outofscope``
+    severity (the minor tier), and it is not part of any identity, dedup key,
+    equality or ``repr``.
     """
 
     file: str
@@ -178,6 +188,7 @@ class Finding:
     id_reused_from: str | None = None
     agreement: int = field(default=0, repr=False)
     passes_ok: int = field(default=0, repr=False)
+    diff_line: str = field(default="", repr=False, compare=False)
 
 
 @dataclass
@@ -451,6 +462,52 @@ def parse_unified_diff(diff: str) -> list[FileDiff]:
 
     close_current()
     return files
+
+
+# Where a finding's line sits in the PR's own diff (issue #221). Unlike
+# ``scope`` (the ticket) and the ``outofscope`` severity (the minor tier),
+# this is read from the diff alone, never from the model.
+DIFF_LINE_ADDED, DIFF_LINE_CONTEXT, DIFF_LINE_FILE, DIFF_LINE_OUTSIDE = (
+    "added", "context", "file", "outside",
+)
+DIFF_LINES: tuple[str, ...] = (DIFF_LINE_ADDED, DIFF_LINE_CONTEXT, DIFF_LINE_FILE, DIFF_LINE_OUTSIDE)
+
+
+def diff_line_kind(files: Sequence[FileDiff], path: str, line: int) -> str:
+    """Classify new-file ``line`` of ``path`` against the parsed diff ``files``.
+
+    ``added`` when the line is a ``+`` line, ``context`` when it is an
+    unchanged line shown inside a hunk, ``file`` when ``line`` is ``0``
+    (file-level) and the diff touches ``path``, ``outside`` otherwise
+    (a file the diff does not touch, or a line outside every hunk).
+    """
+    for f in files:
+        if f.path != path:
+            continue
+        if line <= 0:
+            return DIFF_LINE_FILE
+        for h in f.hunks:
+            for ln in h.lines:
+                if ln.new_line == line and ln.kind in ("+", " "):
+                    return DIFF_LINE_ADDED if ln.kind == "+" else DIFF_LINE_CONTEXT
+        return DIFF_LINE_OUTSIDE
+    return DIFF_LINE_OUTSIDE
+
+
+def stamp_diff_lines(findings: Sequence[Finding], files: Sequence[FileDiff]) -> list[Finding]:
+    """Return ``findings`` with ``diff_line`` set from ``files`` (issue #221).
+
+    Pure: changes nothing else, keeps order, and returns new objects only for
+    the findings whose value changes.
+    """
+    out: list[Finding] = []
+    for f in findings:
+        kind = diff_line_kind(files, f.file, f.line)
+        if not isinstance(f, Finding) or f.diff_line == kind:
+            out.append(f)
+        else:
+            out.append(replace(f, diff_line=kind))
+    return out
 
 
 def added_lines_by_file(files: list[FileDiff]) -> dict[str, set[int]]:

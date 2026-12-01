@@ -1304,6 +1304,7 @@ def _finding_json(f: Any, *, drop_reason: str | None) -> dict:
         "severity": f.severity,
         "confidence": f.confidence,
         "scope": getattr(f, "scope", "unknown"),
+        "diff_line": getattr(f, "diff_line", None) or None,
         "rule": getattr(f, "rule", None) or None,
         "suggestion": suggestion,
         "suggestion_end_line": getattr(f, "suggestion_end_line", 0) if suggestion is not None else 0,

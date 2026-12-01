@@ -58,7 +58,7 @@ NEW_RECORD_KEYS = [
     "learnings", "describe", "eval_pins", "history",
 ]
 FINDING_KEYS = [
-    "file", "line", "severity", "confidence", "scope", "rule", "suggestion", "suggestion_end_line",
+    "file", "line", "severity", "confidence", "scope", "diff_line", "rule", "suggestion", "suggestion_end_line",
     "locations", "anchor_unverified", "id", "anchor_block", "id_reused_from", "title", "body",
     "drop_reason",
 ]

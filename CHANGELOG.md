@@ -10,6 +10,15 @@ tracker.
 
 ## [Unreleased]
 
+### Added
+
+- Every `--format json` finding row carries `diff_line`, right after `scope`:
+  where the finding's line sits in the PR's own diff, read from the diff alone
+  (`added` for a `+` line, every line of a new file included; `context`; `file`
+  for a file-level finding on a touched file; `outside`). Neither `scope` (the
+  ticket) nor the `outofscope` severity (the minor tier) ever said this, so a
+  rule finding on an added line read as if it were outside the PR (#221).
+
 ## [0.45.0] - 2026-11-26
 
 ### Added

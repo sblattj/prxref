@@ -394,6 +394,7 @@ from .triage import (
     normalize_scope,
     parse_unified_diff,
     plan_chunks,
+    stamp_diff_lines,
 )
 from .vuln_scan import DEFAULT_OSV_URL, DEFAULT_VULN_MAX, VULN_SCAN_MODES, is_vuln_finding
 from .vuln_scan import off_record as _vuln_off_record
@@ -2916,6 +2917,10 @@ def orchestrate_review(
         **_cost_meta(run_inputs),
         **(_scope_counts(findings_active) if ticket_active else {}),
     )
+    # Issue #221: say where each finding sits in the diff, from the diff alone,
+    # after every pass and post so nothing downstream of the review sees it.
+    findings_active = stamp_diff_lines(findings_active, files)
+    findings_dropped = stamp_diff_lines(findings_dropped, files)
     record = {
         "verdict": verdict,
         "findings_active": findings_active,
@@ -6525,6 +6530,7 @@ def _summary_only_run(
             max_warning_findings=max_warning_findings,
             max_outofscope_findings=max_outofscope_findings,
         )
+    findings = stamp_diff_lines(findings, files or [])
     findings_active = sorted(active(findings), key=finding_sort_key)
     findings_dropped = sorted(
         (f for f in findings if f.drop_reason is not None), key=finding_sort_key
