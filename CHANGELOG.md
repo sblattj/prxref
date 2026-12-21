@@ -10,6 +10,13 @@ tracker.
 
 ## [Unreleased]
 
+### Changed
+
+- The AWS gate template's default `ModelId` chain starts with Opus 5.6
+  (`bedrock/us.anthropic.claude-opus-5-6`) instead of Opus 5.5; Opus 4.6 is
+  still the fallback. A stack that sets its own `ModelId` is unaffected. Opus
+  5.6 needs the account's Bedrock data retention mode set to `aws_review`.
+
 ## [0.46.0] - 2026-12-01
 
 ### Added
