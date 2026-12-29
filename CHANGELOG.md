@@ -10,6 +10,8 @@ tracker.
 
 ## [Unreleased]
 
+## [0.47.0] - 2026-12-28
+
 ### Changed
 
 - **A review waits for the model fewer times.** The whole-PR sweep now runs
