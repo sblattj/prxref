@@ -15,7 +15,8 @@ Stage order (v1 — no Jira, no graph, no learnings, no investigator):
 2. ``build_chunks`` risk-ranked chunking (≤ ``max_chunks``, each chunk
    sized to ``token_budget`` and capped at ``max_files_per_chunk`` files).
 3. Parallel worker fan-out: one ``reviewer.review_chunk(llm, files, pr)``
-   call per chunk on a ThreadPoolExecutor capped at ``max_workers``. The actual
+   call per chunk on a ThreadPoolExecutor capped at ``max_workers``, the
+   sweep of stage 5 queued last in the same pool. The actual
    contract is ``(findings, meta) -> tuple[list[Finding | dict], dict]``,
    with ``meta["error"]`` the empty string on success and the failure
    reason otherwise; dict findings are coerced to ``triage.Finding``. A
@@ -34,7 +35,7 @@ Stage order (v1 — no Jira, no graph, no learnings, no investigator):
    and the prompts show their no-specs text. A run whose every source
    failed behaves exactly like a run with no specs, plus a grounding note
    in the summary.
-5. Systemic sweep: after the chunk workers, ONE more worker-style
+5. Systemic sweep: alongside the chunk workers, ONE more worker-style
    single-shot call over the whole-PR digest built by
    ``systemic.build_digest`` (every file with hunk headers; short files and
    migrations render their full added content, the rest only the
@@ -402,6 +403,8 @@ from .vuln_scan import scan as _osv_scan
 
 logger = logging.getLogger("prxref")
 
+#: Units in flight when nobody chose a number, unless the client offers more
+#: (``auto_parallel``); also the width such a client falls back to.
 MAX_WORKERS = 4
 MAX_INLINE_COMMENTS = 15
 
@@ -627,7 +630,7 @@ def orchestrate_review(
     token_budget: int = DEFAULT_TOKEN_BUDGET,
     max_files_per_chunk: int = DEFAULT_MAX_FILES_PER_CHUNK,
     context_lines: int = DEFAULT_CONTEXT_LINES,
-    max_workers: int = MAX_WORKERS,
+    max_workers: int | None = None,
     max_inline_comments: int = MAX_INLINE_COMMENTS,
     confidence_floor: float | None = None,
     max_errors: int | None = None,
@@ -808,8 +811,11 @@ def orchestrate_review(
     ``None`` leaves ``reviewer.MAX_TOKENS`` in charge. ``token_budget`` sizes
     each diff chunk, ``max_files_per_chunk`` caps the files placed in one,
     ``context_lines`` bounds the hunk context rendered into each worker
-    prompt, ``max_workers`` the fan-out, ``max_inline_comments`` the posted
-    batch. ``confidence_floor`` and ``max_errors`` are forwarded to
+    prompt, ``max_workers`` the review units (chunks and the sweep) in flight
+    at once, ``max_inline_comments`` the posted batch. ``max_workers=None``
+    (the default) asks the client: one with ``auto_parallel`` names its own
+    width and falls back to ``MAX_WORKERS`` when its provider throttles, any
+    other gets ``MAX_WORKERS``. ``confidence_floor`` and ``max_errors`` are forwarded to
     ``apply_quality_gate``; ``None`` leaves that pass reading the environment
     itself, which is what a library caller with no config dict wants.
     ``dedup_similarity`` is forwarded to ``apply_sweep_dedup`` as its
@@ -2105,26 +2111,41 @@ def orchestrate_review(
             followup_records = [None] * len(chunks)
         else:
             logger.warning(FOLLOWUP_INACTIVE_WARNING)
+    review_llm, workers = _review_width(llm, max_workers)
     worker_args: dict[str, Any] = {
-        "max_tokens": max_tokens, "max_workers": max_workers,
+        "max_tokens": max_tokens, "max_workers": workers,
         "context_lines": context_lines, "tracer": tracer,
         "reader": reader, "all_files": files, "trace_dir": trace_dir,
         "prompt_context": prompt_context, "scoped_blocks": scoped_blocks,
         "repo_plan": repo_plan, "parse_retries": llm_parse_retries,
         "followup_floor": followup_floor, "evidence_blocks": evidence_blocks,
     }
-    results = _run_workers(
-        llm, chunks, pr, unit_records=unit_records,
+    # One more worker-style unit in the first pass's pool, queued after every
+    # chunk: it digests the WHOLE diff and reads no chunk result, so it need
+    # not wait for one. Its outcome is reported below, where its result joins
+    # the list, so the log lines keep one order however the calls finish.
+    sweep_outcome: list[Callable[[], None]] = []
+    *results, sweep_result = _run_workers(
+        review_llm, chunks, pr, unit_records=unit_records,
         followup_records=followup_records, **worker_args,
+        sweep=lambda: _run_sweep(
+            review_llm, files, pr, max_tokens=max_tokens,
+            token_budget=token_budget, tracer=tracer, threads=threads,
+            trace_dir=trace_dir,
+            prompt_context=prompt_context, scoped_block=sweep_block,
+            parse_retries=llm_parse_retries,
+            evidence_block=sweep_evidence_block,
+            outcome=sweep_outcome,
+        ),
     )
     stability_dropped: list[Finding] = []
     if stability_passes > 1 and chunks:
-        seeds = stability.pass_seeds(getattr(llm, "seed", None), stability_passes)
+        seeds = stability.pass_seeds(getattr(review_llm, "seed", None), stability_passes)
         pass_results = [results]
         for p in range(1, stability_passes):
             logger.info("stability pass %d/%d", p + 1, stability_passes)
             pass_results.append(_run_workers(
-                stability.pass_client(llm, seeds[p], p), chunks, pr,
+                stability.pass_client(review_llm, seeds[p], p), chunks, pr,
                 pass_index=p, **worker_args,
             ))
         merged = stability.merge_passes(
@@ -2155,21 +2176,12 @@ def orchestrate_review(
         totals = {k: v for k, v in run_inputs["context_followup"].items() if k != "chunks"}
         tracer.event("context_followup", "ok", **totals)
 
-    # One more worker-style unit, not inside the pool: the sweep digests the
-    # WHOLE diff, so it only has something to say once every chunk result —
-    # including which files each chunk saw — is final. Appended to the same
-    # results list, so coverage accounting, token sums, the all-failed
-    # check, and the failure banner treat it exactly like a chunk.
-    results.append(
-        _run_sweep(
-            llm, files, pr, max_tokens=max_tokens,
-            token_budget=token_budget, tracer=tracer, threads=threads,
-            trace_dir=trace_dir,
-            prompt_context=prompt_context, scoped_block=sweep_block,
-            parse_retries=llm_parse_retries,
-            evidence_block=sweep_evidence_block,
-        )
-    )
+    # The sweep joins the same results list, last, so coverage accounting,
+    # token sums, the all-failed check, and the failure banner treat it
+    # exactly like a chunk.
+    for report in sweep_outcome:
+        report()
+    results.append(sweep_result)
     if run_inputs["parse_retries"] is not None:
         run_inputs["parse_retries"] = _parse_retry_total(results)
 
@@ -2554,7 +2566,8 @@ def orchestrate_review(
             llm, findings, reader, run_inputs,
             mode=verify_errors, max_calls=verify_errors_max,
             confidence_floor=confidence_floor, repo_plan=repo_plan,
-            context_exclude_globs=context_exclude_globs, max_workers=max_workers,
+            context_exclude_globs=context_exclude_globs,
+            max_workers=MAX_WORKERS if max_workers is None else max_workers,
             cost_units=[*results, *cost_units_extra],
             price_table=price_table, post_cost=post_cost,
             tokens=(input_tokens, output_tokens), cost_label=cost_label, tracer=tracer,
@@ -4955,6 +4968,21 @@ def _warn_scoped_cap(
     )
 
 
+def _review_width(llm: LLMClient, max_workers: int | None) -> tuple[LLMClient, int]:
+    """The client and the units-in-flight limit one review runs with.
+
+    A chosen ``max_workers`` always wins and leaves the client as it is.
+    ``None`` asks a client that defines ``auto_parallel``; every other client
+    (litellm hides a throttled primary behind its own fallbacks, the CLI
+    backends cap their own processes) keeps ``MAX_WORKERS``.
+    """
+    if max_workers is not None:
+        return llm, max_workers
+    if getattr(type(llm), "auto_parallel", None) is None:
+        return llm, MAX_WORKERS
+    return llm.auto_parallel(MAX_WORKERS)
+
+
 def _run_workers(
     llm: LLMClient, chunks, pr: PRData, *, max_tokens: int | None = None,
     max_workers: int = MAX_WORKERS, context_lines: int | None = None,
@@ -4969,11 +4997,21 @@ def _run_workers(
     followup_records: list[dict[str, Any] | None] | None = None,
     evidence_blocks: Sequence[str] | None = None,
     pass_index: int = 0,
+    sweep: Callable[[], dict] | None = None,
 ) -> list[dict]:
+    """Review every chunk on one pool; the results are in chunk order.
+
+    ``sweep`` is one more unit for the same pool, so it counts toward
+    ``max_workers`` like any chunk. It is queued last and its result is the
+    last item. An exception it raises propagates once the chunks are in; a
+    chunk's becomes that chunk's failed result. Anything else that escapes
+    (an interrupt) cancels the units not started yet.
+    """
     # Never below 1: ThreadPoolExecutor rejects a zero-width pool, and a
     # library caller is not gated by config's range check.
     tracer = tracer if tracer is not None else get_tracer()
-    workers = max(1, min(max_workers, len(chunks)))
+    workers = max(1, min(max_workers, len(chunks) + (sweep is not None)))
+    started = [threading.Event() for _ in chunks]
     done = threading.Event()
     t_start = time.perf_counter()
 
@@ -4988,6 +5026,12 @@ def _run_workers(
         while not done.wait(HEARTBEAT_SECONDS):
             waited = int(time.perf_counter() - t_start)
             pending = sum(1 for f in futures if not f.done())
+            if not pending and sweep_future is not None and not sweep_future.done():
+                logger.info("still running: the sweep is outstanding, %ds elapsed", waited)
+                tracer.event(
+                    "heartbeat", "tick", pending=0, total=len(chunks),
+                    elapsed_s=waited, sweep_pending=True,
+                )
             if pending:
                 logger.info(
                     "still running: %d/%d chunks outstanding, %ds elapsed",
@@ -4998,10 +5042,23 @@ def _run_workers(
                     total=len(chunks), elapsed_s=waited,
                 )
 
+    def _chunk(i: int, *args: Any, **kwargs: Any) -> dict:
+        try:
+            return _run_worker(i + 1, *args, on_start=started[i].set, **kwargs)
+        finally:
+            started[i].set()
+
+    def _sweep_after_starts() -> dict:
+        # The pool hands units out in order but their first log lines race;
+        # by now every chunk is on a thread, so this wait is momentary.
+        for event in started:
+            event.wait()
+        return sweep()
+
     with ThreadPoolExecutor(max_workers=workers) as ex:
         futures = [
             ex.submit(
-                _run_worker, i + 1, len(chunks), llm, chunk, pr,
+                _chunk, i, len(chunks), llm, chunk, pr,
                 max_tokens, context_lines, tracer, reader, all_files,
                 trace_label=f"chunk{i}" if pass_index == 0 else f"chunk{i}.pass{pass_index}",
                 trace_dir=trace_dir,
@@ -5016,6 +5073,7 @@ def _run_workers(
             )
             for i, chunk in enumerate(chunks)
         ]
+        sweep_future = ex.submit(_sweep_after_starts) if sweep is not None else None
         beat = threading.Thread(target=_heartbeat, name="prxref-heartbeat", daemon=True)
         beat.start()
         try:
@@ -5030,7 +5088,12 @@ def _run_workers(
                         "model": "", "elapsed_ms": 0,
                         "cost_usd": None, "cost_source": "",
                     })
+            if sweep_future is not None:
+                results.append(sweep_future.result())
             return results
+        except BaseException:
+            ex.shutdown(wait=False, cancel_futures=True)
+            raise
         finally:
             done.set()
 
@@ -5377,6 +5440,7 @@ def _run_worker(
     followup_floor: float | None = None,
     followup_records: list[dict[str, Any] | None] | None = None,
     evidence_block: str = "",
+    on_start: Callable[[], None] | None = None,
 ) -> dict:
     tracer = tracer if tracer is not None else get_tracer()
     t0 = time.perf_counter()
@@ -5400,6 +5464,8 @@ def _run_worker(
         files=[f.path for f in chunk],
         **_rules_meta(scoped_block),
     )
+    if on_start is not None:
+        on_start()
     unit: repo_unit.UnitContext | None = None
     if repo_plan is not None:
         unit = _chunk_unit(repo_plan, chunk, all_files, index=index, total=total)
@@ -5514,6 +5580,7 @@ def _run_sweep(
     scoped_block: Any = None,
     parse_retries: int = 0,
     evidence_block: str = "",
+    outcome: list[Callable[[], None]] | None = None,
 ) -> dict:
     """Run the whole-PR systemic sweep as one worker-style review unit.
 
@@ -5540,7 +5607,18 @@ def _run_sweep(
     passed to the reviewer unchanged (issue #21), and the result carries
     the meta's ``parse_retries`` and ``first_error`` exactly as a chunk's
     does (:func:`_retry_meta`); a sweep that raised carries neither.
+    With an ``outcome`` list, the closing log line is appended to it as a
+    callable for the caller to run, instead of being written among the
+    chunks' lines. The trace event is always written at once: a trace cut
+    short must not show a finished sweep as the one that hung.
     """
+    def report(level: int, message: str, *args: Any, phase: str, **meta_fields: Any) -> None:
+        tracer.event("sweep", phase, **meta_fields)
+        if outcome is None:
+            logger.log(level, message, *args)
+        else:
+            outcome.append(lambda: logger.log(level, message, *args))
+
     tracer = tracer if tracer is not None else get_tracer()
     t0 = time.perf_counter()
     if scoped_block is not None:
@@ -5567,10 +5645,9 @@ def _run_sweep(
             prompt_context=prompt_context, parse_retries=parse_retries,
         )
     except Exception as e:  # noqa: BLE001
-        logger.error("[sweep] raised: %s", e)
-        tracer.event(
-            "sweep", "fail", elapsed_ms=_elapsed_ms(t0),
-            error=e.__class__.__name__,
+        report(
+            logging.ERROR, "[sweep] raised: %s", e, phase="fail",
+            elapsed_ms=_elapsed_ms(t0), error=e.__class__.__name__,
         )
         return {
             "findings": [], "error": f"systemic sweep: {e}",
@@ -5591,16 +5668,14 @@ def _run_sweep(
     error = str(meta.get("error") or "")
     if error:
         error = f"systemic sweep: {error}"
-        logger.error("[sweep] failed: %s", error)
-        tracer.event(
-            "sweep", "fail", elapsed_ms=_elapsed_ms(t0), error=error[:200],
+        report(
+            logging.ERROR, "[sweep] failed: %s", error, phase="fail",
+            elapsed_ms=_elapsed_ms(t0), error=error[:200],
         )
     else:
-        logger.info(
-            "[sweep] %d findings in %d ms", len(findings), _elapsed_ms(t0),
-        )
-        tracer.event(
-            "sweep", "ok", elapsed_ms=_elapsed_ms(t0), findings=len(findings),
+        report(
+            logging.INFO, "[sweep] %d findings in %d ms", len(findings), _elapsed_ms(t0),
+            phase="ok", elapsed_ms=_elapsed_ms(t0), findings=len(findings),
             model=meta.get("model", ""),
             input_tokens=meta.get("input_tokens", 0),
             output_tokens=meta.get("output_tokens", 0),

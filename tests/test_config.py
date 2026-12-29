@@ -378,7 +378,8 @@ class TestChunkingAndFanoutKnobs:
 
         cfg = load_config()
         assert cfg["chunk_token_budget"] == triage.DEFAULT_TOKEN_BUDGET == 25_000
-        assert cfg["max_workers"] == orchestrator.MAX_WORKERS == 4
+        assert cfg["max_workers"] is None
+        assert orchestrator.MAX_WORKERS == 4
         assert cfg["max_inline_comments"] == orchestrator.MAX_INLINE_COMMENTS == 15
 
     def test_env_coercions(self, monkeypatch):
@@ -431,7 +432,7 @@ class TestChunkingAndFanoutKnobs:
 
     @pytest.mark.parametrize("name,key,expected", [
         ("PRXREF_CHUNK_TOKEN_BUDGET", "chunk_token_budget", 25_000),
-        ("PRXREF_MAX_WORKERS", "max_workers", 4),
+        ("PRXREF_MAX_WORKERS", "max_workers", None),
         ("PRXREF_MAX_INLINE_COMMENTS", "max_inline_comments", 15),
     ])
     def test_whitespace_only_env_reads_as_unset(self, monkeypatch, name, key, expected):

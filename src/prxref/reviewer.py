@@ -919,7 +919,8 @@ def _invoke_and_parse(
             else:
                 logger.warning("worker review failed for %s: %s", label, e)
                 meta["error"] = f"{type(e).__name__}: {e}"
-            meta["elapsed_ms"] = int((time.perf_counter() - t0) * 1000)
+            held_ms = getattr(e, "held_ms", 0)
+            meta["elapsed_ms"] = int((time.perf_counter() - t0) * 1000) - held_ms
             _write_trace_files(trace_dir, trace_label, system, user, None, meta, attempts=attempts)
             return [], meta
 

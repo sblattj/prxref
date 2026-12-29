@@ -12,6 +12,17 @@ tracker.
 
 ### Changed
 
+- **A review waits for the model fewer times.** The whole-PR sweep now runs
+  beside the chunk reviews instead of after them, and counts toward
+  `PRXREF_MAX_WORKERS` like a chunk. A small review waits once instead of
+  twice, on every backend. Findings, their order and the order of the outcome
+  log lines are unchanged.
+- **`PRXREF_MAX_WORKERS` is unset by default.** On `openai-compat` an unset
+  value now means 9 calls at once instead of 4. When the provider answers 429
+  or 529 at that width, the review drops to 4 for good and sends each refused
+  call once more before trying the next model. Every other backend keeps 4. A
+  number you set is used exactly as before, and `1` still means one call at a
+  time.
 - The AWS gate template's default `ModelId` chain starts with Opus 5.6
   (`bedrock/us.anthropic.claude-opus-5-6`) instead of Opus 5.5; Opus 4.6 is
   still the fallback. A stack that sets its own `ModelId` is unaffected. Opus

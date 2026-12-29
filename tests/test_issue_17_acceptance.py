@@ -53,6 +53,7 @@ from prxref.forges.replay import LocalDiffForge
 from prxref.forges.repo_dir import RepoDir
 from prxref.repo_reader import MAX_CHUNK_READS
 from prxref.triage import build_chunks, parse_unified_diff
+from tests.call_order import sweep_last
 from tests.fixtures.issue17.harness import (
     DESIGN_POINTS,
     DIFF,
@@ -132,8 +133,8 @@ def _rows(result: dict) -> list[list[tuple]]:
 
 
 def _worker_prompts(llm) -> dict[str, str]:
-    """Each chunk's one worker prompt, keyed by the chunk's file; the sweep, which runs last, is left out."""
-    *workers, _sweep = llm.calls
+    """Each chunk's one worker prompt, keyed by the chunk's file; the sweep is left out."""
+    *workers, _sweep = sweep_last(llm.calls)
     prompts: dict[str, str] = {}
     for _system, user in workers:
         (owner,) = [path for path in CHUNK_ORDER if f"diff --git a/{path} " in user]
@@ -260,7 +261,8 @@ class TestTheRecordAndTheTraceCarryTheReasons:
             "reads": 5, "read_cap_hit": False, "chunk_read_cap_hit": False, "run_read_cap_hit": False,
         }
         last_context = max(i for i, step in enumerate(steps) if step == ("chunk", "context"))
-        assert last_context < steps.index(("repo_context", "ok")) < steps.index(("sweep", "start"))
+        assert last_context < steps.index(("repo_context", "ok"))
+        assert steps.count(("sweep", "ok")) == 1
 
 
 def _off_variant(name: str) -> dict:
@@ -615,6 +617,6 @@ class TestDeterminism:
         for result, forge, llm in runs[1:]:
             assert result["repo_context"] == base["repo_context"]
             assert _worker_prompts(llm) == _worker_prompts(base_llm)
-            assert sorted(llm.calls[:-1]) == sorted(base_llm.calls[:-1])
-            assert llm.calls[-1] == base_llm.calls[-1]
+            assert sorted(llm.calls) == sorted(base_llm.calls)
+            assert sweep_last(llm.calls)[-1] == sweep_last(base_llm.calls)[-1]
             assert sorted(forge.content_calls) == sorted(base_forge.content_calls) == sorted(REPO_READS)

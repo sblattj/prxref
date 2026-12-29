@@ -39,6 +39,7 @@ from prxref.rules import (
 )
 from prxref.text_inputs import cap_text
 from prxref.ticket import TicketContext, fence, load_ticket_context
+from tests.call_order import sweep_last
 from tests.test_orchestrator import REF, FakeForge, _added_file_diff
 
 CLI_URL = "https://github.com/org/repo/pull/7"
@@ -251,7 +252,7 @@ class TestStubSurfaceRidesTheRealPipeline:
         )
         _forge, without_llm, _res = _real_run(post=False)
         assert with_llm.prompts, "no LLM call was made, so the comparison is vacuous"
-        assert with_llm.prompts == without_llm.prompts
+        assert sweep_last(with_llm.prompts) == sweep_last(without_llm.prompts)
         assert res["review_rules"] == rules.record()
         assert res["ticket_context"] == ticket.record()
         events = [json.loads(x) for x in trace.read_text().splitlines() if x.strip()]
@@ -643,7 +644,7 @@ class TestFeatureOffIsByteIdentical:
         real(**base)
 
         assert len(cli_llm.prompts) == 2
-        assert cli_llm.prompts == lib_llm.prompts
+        assert sweep_last(cli_llm.prompts) == sweep_last(lib_llm.prompts)
         assert len(cli_forge.summaries) == 1
         assert [self._norm(s) for s in cli_forge.summaries] == [
             self._norm(s) for s in lib_forge.summaries

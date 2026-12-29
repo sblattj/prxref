@@ -31,6 +31,7 @@ from prxref.llm import InvokeResult
 from prxref.reviewer import RULE_REQUEST
 from prxref.rules import ScopedRules, load_review_rules, load_scoped_rules
 from prxref.triage import build_chunks, parse_unified_diff
+from tests.call_order import sweep_last
 from tests.test_orchestrator import REF, FakeForge, _added_file_diff, multi_chunk_diff
 
 JAVA_RULE = "JAVA-RULE: every service method validates its arguments."
@@ -162,8 +163,8 @@ def _stack(user: str) -> str:
 
 
 def _units(llm: _RecordingLLM) -> tuple[dict[str, list[tuple[str, str]]], tuple[str, str]]:
-    """The chunk prompts grouped by stack (in call order), and the sweep prompt, which runs last."""
-    *chunks, sweep = llm.calls
+    """The chunk prompts grouped by stack (in call order), and the sweep prompt."""
+    *chunks, sweep = sweep_last(llm.calls)
     grouped: dict[str, list[tuple[str, str]]] = {"java": [], "helm": []}
     for system, user in chunks:
         grouped[_stack(user)].append((system, user))

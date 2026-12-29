@@ -39,6 +39,7 @@ from prxref import orchestrator as real_orchestrator
 from prxref.forges.base import PRRef
 from prxref.llm import InvokeResult
 from prxref.rules import ScopedRules
+from tests.call_order import sweep_last
 from tests.test_orchestrator import FakeForge, _added_file_diff
 
 URL = "https://github.com/acme/widget/pull/7"
@@ -442,7 +443,7 @@ class TestThroughTheRealOrchestrator:
             "--scoped-rules", scoped_dir, "--format", "json",
         ]) == 0
 
-        *chunks, sweep = llm.calls
+        *chunks, sweep = sweep_last(llm.calls)
         assert len(chunks) == 2
         java = next(system for system, user in chunks if "+++ b/src/main/java/App.java" in user)
         helm = next(system for system, user in chunks if "+++ b/helm/Chart.yaml" in user)

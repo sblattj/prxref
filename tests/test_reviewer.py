@@ -3,9 +3,13 @@ from __future__ import annotations
 
 import json
 import logging
+import time
+from types import SimpleNamespace
 
 import pytest
+import requests
 
+from prxref import llm_backends
 from prxref.forges.base import Thread
 from prxref.llm import InvokeResult
 from prxref.reviewer import (
@@ -842,3 +846,27 @@ class TestContextBlocks:
         for slot in ("{pr_title}", "{pr_description}", "{repo_hint}",
                      "{diff}", "{context_blocks}"):
             assert slot not in rendered
+
+
+def test_a_timeout_after_a_throttle_pause_reports_the_model_time_only(monkeypatch):
+    monkeypatch.setattr(llm_backends, "_throttle_pause", lambda resp: 0.6)
+    client, _ = llm_backends.OpenAICompatClient(
+        base_url="https://llm.test/v1", api_key="k", models=["m1"],
+    ).auto_parallel(4)
+    monkeypatch.setattr(client._gate, "narrow", lambda ticket: True)
+    replies = [SimpleNamespace(status_code=429, headers={})]
+
+    def _post(url, **kwargs):
+        if replies:
+            return replies.pop()
+        raise requests.Timeout("late")
+
+    monkeypatch.setattr(client, "_post_within_deadline", _post)
+    chunk = parse_unified_diff(
+        "diff --git a/a.py b/a.py\n--- a/a.py\n+++ b/a.py\n@@ -0,0 +1 @@\n+x = 1\n"
+    )
+    t0 = time.perf_counter()
+    _, meta = review_chunk(client, chunk)
+    assert time.perf_counter() - t0 >= 0.6
+    assert "timeout" in meta["error"]
+    assert meta["elapsed_ms"] < 500

@@ -16,7 +16,10 @@ Fallback is a caller-side loop over the model chain: a model that answers
 with HTTP >= 500, HTTP 429, a connection error, a timeout, a malformed
 body, or a truncated completion (``finish_reason`` ``length``) is advanced
 past immediately — no same-model retry, fast failover is the product
-promise. A truncated answer arrives as HTTP 200, so it has to be caught
+promise. The one exception: when PRXREF_MAX_WORKERS is unset, a review starts
+wider than the old four calls at once, and a call throttled (429 or 529) at
+that width is sent once more at the old width before the chain moves on
+(:class:`_CallGate`). A truncated answer arrives as HTTP 200, so it has to be caught
 here or the chain never advances; if every model truncates, the last
 truncated answer is returned rather than raised and the reviewer names the
 token budget as the cause. The optional ``litellm`` extra wraps the
@@ -49,13 +52,15 @@ CLI falls back to its subscription login; the values are never read.
 """
 from __future__ import annotations
 
+import copy
 import logging
 import math
 import os
 import secrets
 import threading
 import time
-from collections.abc import Sequence
+from collections.abc import Iterator, Sequence
+from contextlib import contextmanager
 from typing import Any
 
 import requests
@@ -116,7 +121,13 @@ _UNAVAILABLE_PHRASES = (
 
 
 class LLMError(Exception):
-    """Every model in the fallback chain failed; the message carries per-model reasons."""
+    """Every model in the fallback chain failed; the message carries per-model reasons.
+
+    ``held_ms`` is the part of the call spent waiting for a slot or pausing
+    after a throttle, for a caller that reports how long the model took.
+    """
+
+    held_ms: int = 0
 
 
 def scaled_deadline(input_tokens: int, per_1k: float = DEFAULT_TIMEOUT_PER_1K) -> float:
@@ -262,6 +273,76 @@ def _mark_unavailable(model: str, unavailable: set[str], lock: threading.Lock) -
         return True
 
 
+#: Calls one review makes at once on the openai-compat backend when
+#: PRXREF_MAX_WORKERS is unset: the default 8 chunks plus the whole-PR sweep.
+AUTO_PARALLEL_CALLS = 9
+
+#: Statuses that mean "too many calls": 429, and 529 (a provider's "overloaded").
+_THROTTLE_STATUSES = frozenset({429, 529})
+
+#: Seconds to pause before a throttled call is sent again, when the provider
+#: names no ``Retry-After``, and the most of a ``Retry-After`` that is honoured.
+_THROTTLE_PAUSE_S = 1.0
+_THROTTLE_PAUSE_MAX_S = 60.0
+
+
+class _CallGate:
+    """Caps one review's calls in flight and narrows for good on the first throttle.
+
+    Starts at ``limit`` calls at once and drops to ``fallback`` when
+    :meth:`narrow` is told a provider refused a call that had more than
+    ``fallback`` calls beside it, itself included. A refusal with fewer in
+    flight says nothing about the wider limit, so it changes nothing.
+    """
+
+    def __init__(self, limit: int, fallback: int):
+        self._limit = limit
+        self._fallback = fallback
+        self._live: list[dict[str, int]] = []
+        self._cond = threading.Condition()
+
+    @contextmanager
+    def slot(self) -> Iterator[dict[str, int]]:
+        """Hold one slot; the ticket's ``peak`` is the most calls seen in flight meanwhile."""
+        ticket = {"peak": 0}
+        with self._cond:
+            while len(self._live) >= self._limit:
+                self._cond.wait()
+            self._live.append(ticket)
+            for other in self._live:
+                other["peak"] = max(other["peak"], len(self._live))
+        try:
+            yield ticket
+        finally:
+            with self._cond:
+                self._live = [t for t in self._live if t is not ticket]
+                self._cond.notify_all()
+
+    def narrow(self, ticket: dict[str, int]) -> bool:
+        """True when the refused call should be sent again, at the narrower limit."""
+        with self._cond:
+            if ticket["peak"] <= self._fallback:
+                return False
+            if self._limit > self._fallback:
+                self._limit = self._fallback
+                logger.warning(
+                    "provider says too many requests: at most %d calls at once for the "
+                    "rest of the review (set PRXREF_MAX_WORKERS to choose)", self._fallback,
+                )
+            return True
+
+
+def _throttle_pause(resp: requests.Response) -> float:
+    """Seconds to wait after a throttled reply: its ``Retry-After``, bounded, else the default."""
+    try:
+        asked = float(_header(getattr(resp, "headers", None), "Retry-After") or "")
+    except (TypeError, ValueError):
+        return _THROTTLE_PAUSE_S
+    if not math.isfinite(asked) or asked < 0:
+        return _THROTTLE_PAUSE_S
+    return min(asked, _THROTTLE_PAUSE_MAX_S)
+
+
 class OpenAICompatClient(LLMClient):
     """Plain-HTTP client for an OpenAI-compatible endpoint.
 
@@ -269,8 +350,9 @@ class OpenAICompatClient(LLMClient):
     fails on HTTP >= 500, HTTP 429, any other HTTP error, a connection
     error, a timeout, a malformed body, or a truncated completion
     (``finish_reason`` ``length``/``max_tokens``) — the next model is tried
-    at once, and exhausting the chain raises :class:`LLMError` with
-    per-model reasons. The one exception is exhaustion by truncation: a
+    at once (a client from :meth:`auto_parallel` first sends a call throttled
+    at the wider limit once more), and exhausting the chain raises
+    :class:`LLMError` with per-model reasons. The one exception is exhaustion by truncation: a
     truncated answer is a real completion, so the last truncated result is
     returned instead of raised and the reviewer downstream names the token
     budget as the cause.
@@ -321,6 +403,53 @@ class OpenAICompatClient(LLMClient):
         # racing to be the one that logs the once-per-model WARNING.
         self._unavailable: set[str] = set()
         self._unavailable_lock = threading.Lock()
+        self._gate: _CallGate | None = None
+
+    def auto_parallel(self, fallback: int) -> tuple[OpenAICompatClient, int]:
+        """The client one review should use when nobody chose a worker count, and its width.
+
+        The client is a shallow copy (session and unavailable-model memory
+        shared) that starts at :data:`AUTO_PARALLEL_CALLS` calls at once and
+        drops to ``fallback`` when the provider throttles, sending each
+        throttled call once more before the chain moves on. Per review, so a
+        long-running daemon starts every review at the full width.
+        """
+        clone = copy.copy(self)
+        clone._gate = _CallGate(AUTO_PARALLEL_CALLS, fallback)
+        return clone, AUTO_PARALLEL_CALLS
+
+    def _send(
+        self, url: str, *, json: dict, headers: dict[str, str], deadline_s: float,
+        clock: list[float],
+    ) -> requests.Response:
+        """One model attempt; with a call gate, sent again once if the wider limit was refused.
+
+        ``clock[0]`` is reset as each request goes out, so the caller's elapsed
+        time is the model's own: no wait for a slot, no pause after a throttle.
+        """
+        gate = self._gate
+        if gate is None:
+            return self._post_within_deadline(
+                url, json=json, headers=headers, deadline_s=deadline_s,
+            )
+        with gate.slot() as ticket:
+            clock[0] = time.perf_counter()
+            resp = self._post_within_deadline(
+                url, json=json, headers=headers, deadline_s=deadline_s,
+            )
+        if resp.status_code not in _THROTTLE_STATUSES or not gate.narrow(ticket):
+            return resp
+        pause = _throttle_pause(resp)
+        logger.info(
+            "llm throttled: model=%s HTTP %d, sending again in %.0fs",
+            json.get("model"), resp.status_code, pause,
+        )
+        time.sleep(pause)
+        with gate.slot():
+            clock[0] = time.perf_counter()
+            return self._post_within_deadline(
+                url, json=json, headers=headers, deadline_s=deadline_s,
+            )
 
     def _post_within_deadline(
         self,
@@ -412,26 +541,31 @@ class OpenAICompatClient(LLMClient):
         headers = {"Authorization": f"Bearer {self.api_key}"}
 
         failures: list[str] = []
+        held_s = 0.0
         last_truncated: InvokeResult | None = None
         received: list[tuple[float | None, str]] = []
         for attempt, model in enumerate(self.models, start=1):
             if model in self._unavailable:
                 failures.append(f"{model}: skipped (unavailable)")
                 continue
-            t0 = time.perf_counter()
+            queued = time.perf_counter()
+            clock = [queued]
             logger.info(
                 "llm attempt %d/%d: model=%s deadline=%.0fs",
                 attempt, len(self.models), model, request_timeout,
             )
             try:
-                resp = self._post_within_deadline(
+                resp = self._send(
                     f"{self.base_url}/chat/completions",
                     json={**payload, "model": model},
                     headers=headers,
                     deadline_s=request_timeout,
+                    clock=clock,
                 )
+                held_s += clock[0] - queued
             except requests.Timeout as exc:
-                elapsed_ms = int((time.perf_counter() - t0) * 1000)
+                held_s += clock[0] - queued
+                elapsed_ms = int((time.perf_counter() - clock[0]) * 1000)
                 logger.warning(
                     "llm attempt %d/%d failed: model=%s timeout after %dms (%s)",
                     attempt, len(self.models), model, elapsed_ms, exc.__class__.__name__,
@@ -439,14 +573,15 @@ class OpenAICompatClient(LLMClient):
                 failures.append(f"{model}: timeout ({exc.__class__.__name__})")
                 continue
             except requests.RequestException as exc:
-                elapsed_ms = int((time.perf_counter() - t0) * 1000)
+                held_s += clock[0] - queued
+                elapsed_ms = int((time.perf_counter() - clock[0]) * 1000)
                 logger.warning(
                     "llm attempt %d/%d failed: model=%s %s after %dms",
                     attempt, len(self.models), model, exc.__class__.__name__, elapsed_ms,
                 )
                 failures.append(f"{model}: {exc.__class__.__name__}: {exc}")
                 continue
-            elapsed_ms = int((time.perf_counter() - t0) * 1000)
+            elapsed_ms = int((time.perf_counter() - clock[0]) * 1000)
             if resp.status_code >= 400:
                 reason = _provider_reason(resp, self.api_key) if resp.status_code < 500 else ""
                 logger.warning(
@@ -542,7 +677,9 @@ class OpenAICompatClient(LLMClient):
         # finish_reason intact so the reviewer blames the token budget.
         if last_truncated is not None:
             return last_truncated
-        raise LLMError("all models failed: " + "; ".join(failures))
+        error = LLMError("all models failed: " + "; ".join(failures))
+        error.held_ms = int(held_s * 1000)
+        raise error
 
 
 def _litellm_fallback_count(hidden: Any) -> int | None:

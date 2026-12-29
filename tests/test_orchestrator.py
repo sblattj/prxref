@@ -961,14 +961,14 @@ class TestMaxWorkers:
         assert res["chunks_reviewed"] == 5
         assert res["chunks_failed"] == 0
 
-    def test_width_never_exceeds_the_chunk_count(self, monkeypatch):
+    def test_width_never_exceeds_the_unit_count(self, monkeypatch):
         seen: list = []
         self._recording_pool(monkeypatch, seen)
         orchestrate_review(
             FakeForge(diff=_added_file_diff("src/app.py", 20)), REF, FakeLLM("{}"),
             post=False, max_workers=16,
         )
-        assert seen == [1]
+        assert seen == [2]
 
 
 class TestMaxInlineComments:

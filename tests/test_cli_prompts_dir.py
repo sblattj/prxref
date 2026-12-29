@@ -35,6 +35,7 @@ from prxref import orchestrator as real_orchestrator
 from prxref.forges.base import PRRef
 from prxref.llm import ConfigError, InvokeResult
 from prxref.prompt_templates import TEMPLATE_NAMES, PromptTemplates, export_prompt_templates
+from tests.call_order import sweep_last
 from tests.test_orchestrator import FakeForge, _added_file_diff
 
 URL = "https://github.com/acme/widget/pull/7"
@@ -354,7 +355,7 @@ class TestThroughTheRealOrchestrator:
 
         payload = json.loads(capsys.readouterr().out)
         assert payload["prompt_templates"] == _expected_record(d, "worker", "summary")
-        *chunks, sweep = llm.calls
+        *chunks, sweep = sweep_last(llm.calls)
         assert chunks and all(WORKER_LINE in system for system, _user in chunks)
         assert WORKER_LINE not in sweep[0] and STYLE_LINE in sweep[0]
         assert len(forge.summaries) == 1

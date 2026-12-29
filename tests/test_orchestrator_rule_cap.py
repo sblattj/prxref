@@ -41,6 +41,7 @@ from prxref.reviewer import RULE_REQUEST
 from prxref.rules import ReviewRules, ScopedRules
 from prxref.text_inputs import cap_text
 from prxref.trace import get_tracer
+from tests.call_order import sweep_last
 from tests.test_orchestrator import REF, FakeForge, _added_file_diff
 from tests.test_orchestrator_grouping import (
     APP,
@@ -183,7 +184,7 @@ class TestActivation:
         assert res["findings_dropped"] == [] and len(res["findings_active"]) == 5
         assert res["rule_counts"] is None and off["rule_counts"] is None
         assert _fields(res) == _fields(off)
-        assert llm.prompts == off_llm.prompts
+        assert sweep_last(llm.prompts) == sweep_last(off_llm.prompts)
         assert forge.summaries == off_forge.summaries
         assert [[c.body for c in b] for b in forge.inline_batches] == [
             [c.body for c in b] for b in off_forge.inline_batches

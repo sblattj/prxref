@@ -391,8 +391,9 @@ class TestScenario2ModelFallback:
             assert len(result["findings_active"]) == 1
 
             # Chunk (fast 500s, strong answers) plus the sweep unit (same chain).
-            assert [r["model"] for r in server.requests] == [
-                "fast", "strong", "fast", "strong",
+            # The two run side by side, so only the counts are fixed.
+            assert sorted(r["model"] for r in server.requests) == [
+                "fast", "fast", "strong", "strong",
             ]
 
             assert len(forge.summaries) == 1

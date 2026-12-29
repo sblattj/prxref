@@ -615,7 +615,7 @@ class TestConfiguredKnobsReachTheOrchestrator:
         assert call["token_budget"] == 25_000
         assert call["max_files_per_chunk"] == 5
         assert call["context_lines"] == 3
-        assert call["max_workers"] == 4
+        assert call["max_workers"] is None
         assert call["max_inline_comments"] == 15
         assert call["confidence_floor"] == 0.6
         assert call["max_errors"] == 10

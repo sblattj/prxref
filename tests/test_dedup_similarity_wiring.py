@@ -186,7 +186,8 @@ class TestUnsetIsByteIdentical:
         trace = tmp_path / f"{name}.jsonl"
         chunk, sweep = _p1_pair()
         res, forge = _review(
-            monkeypatch, chunk=chunk, sweep=sweep, trace_file=str(trace), post=True, **kw,
+            monkeypatch, chunk=chunk, sweep=sweep, trace_file=str(trace), post=True,
+            max_workers=1, **kw,
         )
         events = [json.loads(x) for x in trace.read_text().splitlines() if x.strip()]
         return {

@@ -37,6 +37,7 @@ from prxref.llm import InvokeResult
 from prxref.reviewer import _CONTEXT_MARKER, NO_PROMPT_CONTEXT, RULE_REQUEST, PromptContext, load_prompt
 from prxref.specs import SpecSource
 from prxref.triage import SCOPE_IN, SCOPE_OUT, SCOPE_UNKNOWN, Finding
+from tests.call_order import sweep_last
 from tests.test_orchestrator import (
     REAL_LOAD_PROMPT,
     REF,
@@ -401,7 +402,7 @@ class TestRealPrompts:
             rules=FakeRules(), ticket=FakeTicket("NO_AC"),
         )
         assert len(llm.calls) == 3
-        *chunks, sweep = llm.calls
+        *chunks, sweep = sweep_last(llm.calls)
         worker_head = load_prompt("worker").partition(_CONTEXT_MARKER)[0].strip()
         sweep_head = load_prompt("systemic").partition(_CONTEXT_MARKER)[0].strip()
         for call in chunks:

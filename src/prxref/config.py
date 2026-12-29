@@ -132,8 +132,11 @@ LLM / pipeline:
                                 prompt; 0 emits the changed lines only.
                                 Trims the forge's diff, never adds
                                 (int >= 0, default 3)
-  PRXREF_MAX_WORKERS            Parallel chunk-review workers; positive int
-                                (default 4)
+  PRXREF_MAX_WORKERS            Review calls in flight at once, the chunks and
+                                the whole-PR sweep together; positive int.
+                                Unset (the default): 8 on openai-compat,
+                                down to 4 when the provider throttles; 4 on
+                                every other backend
   PRXREF_MAX_INLINE_COMMENTS    Max inline comments posted per review, after
                                 the quality gate; positive int (default 15)
   PRXREF_TRACE_FILE             path to append a JSONL run trace to; unset
@@ -1076,11 +1079,13 @@ _DEFAULTS: dict[str, object] = {
     "chunk_token_budget": DEFAULT_TOKEN_BUDGET,
     "chunk_max_files": DEFAULT_MAX_FILES_PER_CHUNK,
     "chunk_context_lines": DEFAULT_CONTEXT_LINES,
-    # Mirrors orchestrator.MAX_WORKERS / MAX_INLINE_COMMENTS. Restated rather
+    # ``None`` is the declared unset: the backend picks the width
+    # (orchestrator._review_width). Any number set anywhere is used as is.
+    "max_workers": None,
+    # Mirrors orchestrator.MAX_INLINE_COMMENTS. Restated rather
     # than imported: config is a leaf module and importing the orchestrator
     # here would pull the whole review pipeline into every config read.
-    # TestChunkingAndFanoutKnobs pins the three literals together.
-    "max_workers": 4,
+    # TestChunkingAndFanoutKnobs pins the literals together.
     "max_inline_comments": 15,
     "fail_on": "never",
     "history_file": "",

@@ -57,6 +57,7 @@ from prxref.repo_standards import (
     standards_triggers,
 )
 from prxref.triage import parse_unified_diff
+from tests.call_order import sweep_last
 from tests.test_orchestrator import REF, FakeForge
 
 # The repo's standard pins a two-year lifetime; the diff under review sets
@@ -443,8 +444,8 @@ def _review(forge: _RepoForge, **kwargs):
 
 
 def _worker_prompts(llm: _RecordingLLM, paths: list[str]) -> dict[str, list[str]]:
-    """Every worker prompt (the sweep, which runs last, excluded), grouped by the chunk's file."""
-    *workers, _sweep = llm.calls
+    """Every worker prompt (the sweep excluded), grouped by the chunk's file."""
+    *workers, _sweep = sweep_last(llm.calls)
     grouped: dict[str, list[str]] = {path: [] for path in paths}
     for _system, user in workers:
         owners = [path for path in paths if f"diff --git a/{path} " in user]

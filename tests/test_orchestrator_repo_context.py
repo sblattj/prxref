@@ -35,6 +35,7 @@ from prxref.repo_contracts import literal_contract_paths, select_contract_files
 from prxref.repo_reader import repo_dir_reader
 from prxref.repo_unit import EMPTY_UNIT, build_unit_context
 from prxref.triage import DEFAULT_TOKEN_BUDGET, build_chunks, parse_unified_diff
+from tests.call_order import sweep_last
 from tests.test_orchestrator import REF, FakeForge
 
 FIXTURE = Path(__file__).parent / "fixtures" / "issue17"
@@ -149,8 +150,8 @@ def _review(forge, llm: _RecordingLLM | None = None, *, ref=REF, **kwargs):
 
 
 def _worker_prompts(llm: _RecordingLLM) -> dict[str, list[str]]:
-    """Every worker prompt (the sweep, which runs last, excluded), grouped by the chunk's file, in call order."""
-    *workers, _sweep = llm.calls
+    """Every worker prompt (the sweep excluded), grouped by the chunk's file, in call order."""
+    *workers, _sweep = sweep_last(llm.calls)
     grouped: dict[str, list[str]] = {path: [] for path in CHUNK_ORDER}
     for _system, user in workers:
         owners = [path for path in CHUNK_ORDER if f"diff --git a/{path} " in user]
@@ -566,10 +567,9 @@ class TestTheTrace:
             key: record[key]
             for key in ("mode", "reader", "listing", "reads", "read_cap_hit", "chunk_read_cap_hit", "run_read_cap_hit")
         }
-        sweep_start = next(
-            i for i, e in enumerate(events) if (e["node"], e["phase"]) == ("sweep", "start")
+        assert events.index(run) > max(
+            i for i, e in enumerate(events) if (e["node"], e["phase"]) == ("chunk", "ok")
         )
-        assert events.index(run) < sweep_start
 
 
 def _java_type(name: str) -> str:
@@ -640,7 +640,7 @@ class TestDiffFileReadsAreUncapped:
         (row,) = record["units"]["chunks"]
         assert [(e["path"], e["line"], e["kind"]) for e in row["entries"]] == [("api/openapi.yaml", 6, "contract")]
         assert record["read_cap_hit"] is False
-        worker = llm.calls[0][1]
+        worker = sweep_last(llm.calls)[0][1]
         assert "api/openapi.yaml:6: " in worker[worker.index(CONTRACT_HEADER):]
 
 

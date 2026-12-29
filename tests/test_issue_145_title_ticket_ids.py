@@ -21,6 +21,7 @@ from prxref import cli, config, orchestrator, specs
 from prxref.llm import ConfigError
 from prxref.text_inputs import cap_text
 from prxref.ticket import NOTE_EMPTY, NOTE_NO_AC, TicketContext
+from tests.call_order import sweep_last
 from tests.test_issue_64_ticket_context import FINDING, _RecordingLLM
 from tests.test_orchestrator import REF, FakeForge, FakeLLM, _added_file_diff, make_pr
 from tests.test_specs import _FakeResponse
@@ -205,7 +206,7 @@ class TestKeyOff:
         f1, l1, r1 = _run(mode=None, findings=[IN_FINDING])
         f2, l2, r2 = _run(mode="off", findings=[IN_FINDING])
         assert no_http == []
-        assert l1.prompts == l2.prompts
+        assert sweep_last(l1.prompts) == sweep_last(l2.prompts)
         assert r1["ticket_context"] is None and r2["ticket_context"] is None
         assert f1.summaries[0].split("\n\n")[:3] == f2.summaries[0].split("\n\n")[:3]
 

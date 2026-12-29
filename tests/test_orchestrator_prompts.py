@@ -32,6 +32,7 @@ from prxref.prompt_templates import (
     load_prompt_templates,
 )
 from prxref.reviewer import _CONTEXT_MARKER, load_prompt
+from tests.call_order import sweep_last
 from tests.test_orchestrator import REF, FakeForge, _added_file_diff, multi_chunk_diff
 
 STYLE_LINE = "no style-guide nits that change neither behavior nor risk"
@@ -120,8 +121,8 @@ def _review(diff: str, *, reply: str = NO_FINDINGS, error: Exception | None = No
 
 
 def _split(llm: _RecordingLLM) -> tuple[list[tuple[str, str]], tuple[str, str]]:
-    """The chunk prompts (sorted: the pool finishes in any order) and the sweep prompt, which runs last."""
-    *chunks, sweep = llm.calls
+    """The chunk prompts (sorted: the pool finishes in any order) and the sweep prompt."""
+    *chunks, sweep = sweep_last(llm.calls)
     return sorted(chunks), sweep
 
 

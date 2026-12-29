@@ -19,6 +19,7 @@ from prxref.cli import _build_json_result
 from prxref.forges.base import FeedReadError, PRData
 from prxref.gate import worker
 from prxref.llm import InvokeResult
+from tests.call_order import sweep_last
 from tests.test_cli_inputs import _review as _cli_review
 from tests.test_cli_inputs import runtime  # noqa: F401 -- pytest fixture
 from tests.test_orchestrator import REF, FakeForge, _added_file_diff
@@ -406,9 +407,10 @@ class TestReviewInput:
         for system, user in llm.review_calls:
             assert "GENERATED-SENTINEL" not in system + user
             assert "prxref:generated" not in system + user
-        # The worker prompt carries the author's text; the sweep is last.
-        assert any("Ticket: ACME-1" in user for _, user in llm.review_calls[:-1])
-        assert "Ticket: ACME-1" in llm.review_calls[-1][1]
+        # The worker prompt carries the author's text, and so does the sweep's.
+        *workers, sweep = sweep_last(llm.review_calls)
+        assert any("Ticket: ACME-1" in user for _, user in workers)
+        assert "Ticket: ACME-1" in sweep[1]
 
 
 class TestCost:

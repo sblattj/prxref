@@ -44,6 +44,7 @@ from prxref.ticket import (
     load_ticket_context,
 )
 from prxref.triage import SCOPES
+from tests.call_order import sweep_last
 from tests.test_orchestrator import REF, FakeForge, _added_file_diff
 
 SOURCES = ("--context-file", "PRXREF_TICKET_CONTEXT_FILE")
@@ -446,7 +447,7 @@ class TestThroughTheRealReviewer:
         _forge, with_llm, _res = _run(ticket)
         _forge, without_llm, _res = _run(None)
         assert with_llm.prompts, "no LLM call was made, so the comparison is vacuous"
-        assert with_llm.prompts == without_llm.prompts
+        assert sweep_last(with_llm.prompts) == sweep_last(without_llm.prompts)
 
     @pytest.mark.parametrize(("state", "note"), [
         ("NONE", None), ("EMPTY", NOTE_EMPTY), ("NO_AC", NOTE_NO_AC), ("AC", None),

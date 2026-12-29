@@ -208,7 +208,7 @@ its `PRXREF_` name.
 | `max_chunks` | integer | Most diff chunks reviewed per PR ([more](env-vars.md#llm--pipeline)). |
 | `chunk_token_budget` | integer | Approximate token budget per chunk ([more](env-vars.md#llm--pipeline)). |
 | `chunk_max_files` | integer | Most files in one chunk ([more](env-vars.md#llm--pipeline)). |
-| `max_workers` | integer | Parallel chunk-review workers ([more](env-vars.md#llm--pipeline)). |
+| `max_workers` | integer | Review calls in flight at once, the chunks and the sweep together ([more](env-vars.md#llm--pipeline)). |
 
 ### Everything else
 

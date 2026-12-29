@@ -231,7 +231,7 @@ class TestThreading:
             FakeForge(diff=ONE_CHUNK_DIFF), REF, ScriptedLLM([]), post=False,
             llm_parse_retries=2,
         )
-        assert calls == [("chunk", 2), ("chunk", 2), ("sweep", 2)]
+        assert sorted(calls) == [("chunk", 2), ("chunk", 2), ("sweep", 2)]
         assert res["chunks_failed"] == 0
         assert res["parse_retries"] == 0
 
@@ -357,7 +357,10 @@ class TestTheCliPath:
         server = MockOpenAIServer(routes={"fast": _counting_route(replies)})
         base_url = server.start()
         try:
-            harness = _CLIHarness(monkeypatch, base_url, env or {})
+            # The replies are scripted by arrival, so one call at a time.
+            harness = _CLIHarness(
+                monkeypatch, base_url, {"PRXREF_MAX_WORKERS": "1", **(env or {})},
+            )
             result = harness.review(post=False)
         finally:
             server.stop()
