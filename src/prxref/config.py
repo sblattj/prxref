@@ -134,7 +134,7 @@ LLM / pipeline:
                                 (int >= 0, default 3)
   PRXREF_MAX_WORKERS            Review calls in flight at once, the chunks and
                                 the whole-PR sweep together; positive int.
-                                Unset (the default): 8 on openai-compat,
+                                Unset (the default): 9 on openai-compat,
                                 down to 4 when the provider throttles; 4 on
                                 every other backend
   PRXREF_MAX_INLINE_COMMENTS    Max inline comments posted per review, after
